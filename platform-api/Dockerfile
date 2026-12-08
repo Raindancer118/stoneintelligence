@@ -1,9 +1,9 @@
-FROM eclipse-temurin:25-jdk@sha256:ce2ef9d2d67a68de5e196d4de9d743327c44a10b57fe02ec39f572c652cacfd3 AS build
+FROM eclipse-temurin:25-jdk@sha256:eb239215d8ac266fa3bee3a79b24274dcfb53ce7e762d24d2147685435b1aaec AS build
 WORKDIR /workspace
 COPY . .
 RUN ./mvnw -q -pl platform-api -am -DskipTests package
 
-FROM eclipse-temurin:25-jre@sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa
+FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
 WORKDIR /app
 COPY --from=build /workspace/platform-api/target/platform-api-*-exec.jar app.jar
 # Dateispeicher (ADR 0009): gehostet die Storage Box (CIFS, gehoert uid 1000), lokal ein benanntes
