@@ -15,7 +15,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import de.tstieh.stoneintelligence.platform.security.TestJwtSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -98,7 +98,7 @@ class PlatformApiEndToEndIT {
     private DataSource dataSource;
 
     private final HttpClient http = HttpClient.newHttpClient();
-    private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper json = new ObjectMapper();
 
     private String baseUrl() {
         return "http://localhost:" + port;
@@ -417,11 +417,11 @@ class PlatformApiEndToEndIT {
         putFolderGrant(base, auth, "private", "searcher", List.of());
 
         var found = json.readTree(get(base + "/notes/search?q=GRENZ", auth).body());
-        assertThat(found.get("notes").findValuesAsText("path")).containsExactly("Projekte/Grenzfall.md", "Studium/Grenzwerte.md");
+        assertThat(found.get("notes").findValuesAsString("path")).containsExactly("Projekte/Grenzfall.md", "Studium/Grenzwerte.md");
         assertThat(found.get("truncated").asBoolean()).isFalse();
 
         var limited = json.readTree(get(base + "/notes/search?q=grenz&limit=1", auth).body());
-        assertThat(limited.get("notes").findValuesAsText("path")).containsExactly("Projekte/Grenzfall.md");
+        assertThat(limited.get("notes").findValuesAsString("path")).containsExactly("Projekte/Grenzfall.md");
         assertThat(limited.get("truncated").asBoolean()).isTrue();
 
         assertThat(get(base + "/notes/search?q=%20", auth).statusCode()).isEqualTo(400);
@@ -459,7 +459,7 @@ class PlatformApiEndToEndIT {
     private List<Object> folders(String base, Map<String, String> auth) throws Exception {
         var response = get(base + "/folders", auth);
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
-        return json.readValue(response.body(), new com.fasterxml.jackson.core.type.TypeReference<List<Object>>() { });
+        return json.readValue(response.body(), new tools.jackson.core.type.TypeReference<List<Object>>() { });
     }
 
     private static String encoded(String value) {

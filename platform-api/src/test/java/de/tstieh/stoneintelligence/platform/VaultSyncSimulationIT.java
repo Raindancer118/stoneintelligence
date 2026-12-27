@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import de.tstieh.stoneintelligence.platform.security.TestJwtSupport;
 import jakarta.websocket.ContainerProvider;
 import org.junit.jupiter.api.Test;
@@ -86,7 +86,7 @@ class VaultSyncSimulationIT {
     private int port;
 
     private final HttpClient http = HttpClient.newHttpClient();
-    private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper json = new ObjectMapper();
     /**
      * Der JSR-356-Client-Container (nicht der Server-Container aus WebSocketConfig!) hat
      * denselben 8-KiB-Default fuer eingehende Nachrichten - ohne diese Anhebung wuerde JEDES

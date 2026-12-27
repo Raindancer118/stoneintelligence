@@ -32,7 +32,7 @@ public class JdbcAiChangeSetRepository implements AiChangeSetRepository {
             instant(rs, "reverted_at"));
     }
 
-    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+    private static final tools.jackson.databind.ObjectMapper JSON = new tools.jackson.databind.ObjectMapper();
 
     /** Nur was Rueckgaengig braucht - der Text nach dem Einfuegen gehoert nicht in die Datenbank. */
     private record StoredLink(String placement, String markup, String anchor, boolean createdSection, String sectionPrefix) {
@@ -54,7 +54,7 @@ public class JdbcAiChangeSetRepository implements AiChangeSetRepository {
                     de.tstieh.stoneintelligence.domain.link.LinkText.Placement.valueOf(link.placement()), link.markup(), link.anchor(),
                     link.createdSection(), link.sectionPrefix() == null ? "" : link.sectionPrefix()))
                 .toList();
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new IllegalStateException("corrupt link details", e);
         }
     }
@@ -66,7 +66,7 @@ public class JdbcAiChangeSetRepository implements AiChangeSetRepository {
         try {
             return JSON.writeValueAsString(change.links().stream().map(link -> new StoredLink(link.placement().name(), link.markup(),
                 link.anchor(), link.createdSection(), link.sectionPrefix())).toList());
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new IllegalStateException(e);
         }
     }

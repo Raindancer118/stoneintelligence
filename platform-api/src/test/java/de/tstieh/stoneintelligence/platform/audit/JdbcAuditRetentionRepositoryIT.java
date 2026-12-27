@@ -4,8 +4,8 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import de.tstieh.stoneintelligence.domain.id.VaultId;
 import de.tstieh.stoneintelligence.platform.vault.JdbcVaultRepository;
 import org.flywaydb.core.Flyway;
@@ -75,7 +75,7 @@ class JdbcAuditRetentionRepositoryIT extends AuditRetentionRepositoryContractTes
                 .param("payload", new ObjectMapper().writeValueAsString(payload))
                 .param("at", Timestamp.from(at))
                 .update();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException(e);
         }
     }

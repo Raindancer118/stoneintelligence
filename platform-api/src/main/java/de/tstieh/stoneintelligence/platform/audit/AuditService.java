@@ -1,8 +1,8 @@
 package de.tstieh.stoneintelligence.platform.audit;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,7 +34,7 @@ public class AuditService implements AuditRecorder, AuditReader {
                 OBJECT_MAPPER.readValue(rs.getString("payload"), new TypeReference<Map<String, Object>>() { }),
                 rs.getTimestamp("occurred_at").toInstant()
             );
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("corrupt audit payload for event " + rs.getString("id"), e);
         }
     };
@@ -50,7 +50,7 @@ public class AuditService implements AuditRecorder, AuditReader {
         String json;
         try {
             json = OBJECT_MAPPER.writeValueAsString(payload);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("audit payload is not serializable to JSON", e);
         }
 

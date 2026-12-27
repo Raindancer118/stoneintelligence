@@ -7,9 +7,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import de.tstieh.stoneintelligence.domain.id.NoteId;
 import de.tstieh.stoneintelligence.domain.id.VaultId;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -40,7 +40,7 @@ public class JdbcQuestionRepository implements QuestionRepository {
                 rs.getTimestamp("asked_at").toInstant(), answeredAt == null ? null : answeredAt.toInstant(),
                 rs.getObject("answered", Boolean.class), rs.getString("answer"), sources,
                 JSON.readValue(rs.getString("cited"), new TypeReference<List<Integer>>() { }), rs.getInt("omitted_for_consent"));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("corrupt question " + rs.getString("id"), e);
         }
     }
@@ -48,7 +48,7 @@ public class JdbcQuestionRepository implements QuestionRepository {
     private static String json(Object value) {
         try {
             return JSON.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException(e);
         }
     }
