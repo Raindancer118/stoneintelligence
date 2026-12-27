@@ -1,7 +1,8 @@
 import { ItemView, setIcon, type WorkspaceLeaf } from "obsidian";
 import { type ActivityEntry, type ActivityKind, formatRelativeTime, type SyncActivity } from "../sync/SyncActivity";
-import { presentStatus, type StatusPresentation, STONE_WHOLE } from "./statusPresentation";
-import { renderPerson, renderStone, setStoneGap } from "./stoneArt";
+import { presentStatus, type StatusPresentation } from "./statusPresentation";
+import { LOGO_ICON } from "./logoIcon";
+import { renderPerson } from "./person";
 
 export const VIEW_TYPE_STATUS = "stoneintelligence-status";
 
@@ -19,7 +20,6 @@ export interface LiveNote {
 export interface StatusViewHost {
   readonly activity: SyncActivity;
   accountName(): string | null;
-  vaultId(): string | null;
   vaultName(): string | null;
   pendingCount(): number;
   linkedCount(): number;
@@ -51,16 +51,13 @@ const ACTIVITY_TEXT: Record<ActivityKind, { icon: string; text: string }> = {
 };
 
 /**
- * Seitenleiste "StoneIntelligence": oben der Stein des Vaults - ganz, wenn alles abgeglichen ist,
- * sonst gespalten - mit der passenden Aktion. Darunter, was Aufmerksamkeit braucht, wer gerade in
- * welcher offenen Notiz mitarbeitet und was zuletzt passiert ist, jeweils mit Klick zur Notiz.
+ * Seitenleiste "StoneIntelligence": oben Vault und Sync-Zustand mit der passenden Aktion. Darunter,
+ * was Aufmerksamkeit braucht, wer gerade in welcher offenen Notiz mitarbeitet und was zuletzt
+ * passiert ist, jeweils mit Klick zur Notiz.
  */
 export class StatusView extends ItemView {
   private unsubscribe: (() => void) | null = null;
   private renderQueued = false;
-  private stone: { vaultId: string; el: HTMLElement } | null = null;
-  private slabEl!: HTMLElement;
-  private bodyEl!: HTMLElement;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -78,15 +75,11 @@ export class StatusView extends ItemView {
   }
 
   getIcon(): string {
-    return STONE_WHOLE;
+    return LOGO_ICON;
   }
 
   async onOpen(): Promise<void> {
-    this.contentEl.empty();
     this.contentEl.addClass("stoneintelligence-panel");
-    this.slabEl = this.contentEl.createDiv({ cls: "stoneintelligence-slab" });
-    this.bodyEl = this.contentEl.createDiv({ cls: "stoneintelligence-panel-body" });
-    this.stone = null;
     this.unsubscribe = this.host.activity.subscribe(() => this.scheduleRender());
     // Relative Zeiten ("vor 2 Min.") und Anwesenheit anderer altern auch ohne Ereignis.
     this.registerInterval(window.setInterval(() => this.scheduleRender(), 15_000));
@@ -112,25 +105,13 @@ export class StatusView extends ItemView {
 
   private render(): void {
     const status = presentStatus(this.host.activity, { pending: this.host.pendingCount() });
-    this.renderSlab(status);
-    const body = this.bodyEl;
+    const body = this.contentEl;
     body.empty();
     this.renderHeader(body, status);
     this.renderProblems(body);
     this.renderLiveNotes(body);
     this.renderActivity(body);
     this.renderFooter(body);
-  }
-
-  /** Der Stein bleibt über Neuzeichnungen stehen, damit sich der Spalt bewegt statt zu springen. */
-  private renderSlab(status: StatusPresentation): void {
-    const vaultId = this.host.vaultId() ?? "";
-    if (this.stone?.vaultId !== vaultId) {
-      this.slabEl.empty();
-      this.stone = { vaultId, el: renderStone(this.slabEl, vaultId, status.gap) };
-      return;
-    }
-    setStoneGap(this.stone.el, status.gap);
   }
 
   private renderHeader(container: HTMLElement, status: StatusPresentation): void {

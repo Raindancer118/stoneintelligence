@@ -3,7 +3,6 @@ import { applyServer, BUILT_IN_EXCLUDED_FOLDERS, DEFAULT_SETTINGS, type StoneInt
 import type { VaultSummary } from "../sync/NoteApiClient";
 import type { SyncActivity } from "../sync/SyncActivity";
 import { presentStatus } from "./statusPresentation";
-import { renderStone, setStoneGap } from "./stoneArt";
 
 export interface SettingsHost {
   readonly settings: StoneIntelligenceSettings;
@@ -84,20 +83,15 @@ export class StoneIntelligenceSettingTab extends PluginSettingTab {
   }
 
   private renderStatus(containerEl: HTMLElement): void {
-    const statusEl = containerEl.createDiv({ cls: "stoneintelligence-settings-status" });
-    renderStone(statusEl, this.host.settings.vaultId, 1);
-    statusEl.createDiv({ cls: "stoneintelligence-state" });
-    this.fillStatus(statusEl);
+    this.fillStatus(containerEl.createDiv());
   }
 
   private fillStatus(statusEl: HTMLElement): void {
     const status = presentStatus(this.host.activity, { pending: this.host.pendingCount() });
-    setStoneGap(statusEl.querySelector<HTMLElement>(".stoneintelligence-stone")!, status.gap);
-    const text = statusEl.querySelector<HTMLElement>(".stoneintelligence-state")!;
-    text.empty();
-    text.className = `stoneintelligence-state is-${status.tone}`;
-    text.createDiv({ cls: "stoneintelligence-state-label", text: status.label });
-    text.createDiv({ cls: "stoneintelligence-state-detail", text: status.tooltip });
+    statusEl.empty();
+    statusEl.className = `stoneintelligence-settings-status is-${status.tone}`;
+    statusEl.createDiv({ cls: "stoneintelligence-state-label", text: status.label });
+    statusEl.createDiv({ cls: "stoneintelligence-state-detail", text: status.tooltip });
   }
 
   private renderAccount(containerEl: HTMLElement): void {

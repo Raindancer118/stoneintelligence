@@ -4,7 +4,7 @@ import {
   permissionsLabel, PRESETS, presetOf, type PresetId, type ScopeType,
 } from "../sync/accessPlan";
 import { personLabel } from "./peopleText";
-import { markPerson } from "./stoneArt";
+import { markPerson } from "./person";
 import { type GrantChange, HttpError, type NoteApiClient, type VaultGroup, type VaultMember } from "../sync/NoteApiClient";
 
 /** Ein Eintrag (Notiz/Datei, per Id) oder ein Ordner (`""` = der ganze Vault). */

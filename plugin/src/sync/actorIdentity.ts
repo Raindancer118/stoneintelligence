@@ -1,4 +1,4 @@
-export { pickUserColor } from "./stone";
+export { pickUserColor } from "./person";
 
 /**
  * Dekodiert die Claims eines JWT OHNE Signaturpruefung - reicht hier aus, weil das Ergebnis nur

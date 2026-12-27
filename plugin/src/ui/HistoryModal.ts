@@ -3,23 +3,22 @@ import { explainAccessError } from "../sync/accessPlan";
 import { activityLines, describeEvent, formatDate } from "../sync/historyText";
 import { type HistoryEvent, HttpError, type NoteApiClient, type NoteHistory } from "../sync/NoteApiClient";
 import { describeVersion, explainVersionError, lineDiff, type NoteVersion, type VersionList } from "../sync/versionText";
-import { coreLayers, layerClip } from "../sync/stone";
 import { shortWhen } from "../sync/when";
 import { confirmAction } from "./ConfirmModal";
+import { renderPerson } from "./person";
 import type { ShareTarget } from "./ShareModal";
-import { renderSlice, setStoneImage } from "./stoneArt";
 
 const SHOWN_VERSIONS = 20;
 /** Mehr liefert der Server nicht auf einmal. */
 const MAX_VERSIONS = 500;
 
 /**
- * "Verlauf und Protokoll…": bei einer Notiz ihre Versionen als Bohrkern (ansehen, vergleichen,
+ * "Verlauf und Protokoll…": bei einer Notiz ihre Versionen (ansehen, vergleichen,
  * wiederherstellen), bei einer Datei, wer sie angelegt, zuletzt bearbeitet und zuletzt geoeffnet hat und was mit ihr geschah; bei einem Ordner (oder dem ganzen Vault) dessen Protokoll.
  * Der Server zeigt jeder Person nur, was sie sehen darf.
  */
 export class HistoryModal extends Modal {
-  /** Wer schnell durch die Schichten klickt, soll nicht die Antwort von vorhin sehen. */
+  /** Wer schnell durch die Versionen klickt, soll nicht die Antwort von vorhin sehen. */
   private detailRequest = 0;
 
   constructor(
@@ -100,31 +99,27 @@ export class HistoryModal extends Modal {
     section.addClass("stoneintelligence-versions");
     const side = section.createDiv();
     const detail = section.createDiv({ cls: "stoneintelligence-version-detail" });
-    const core = coreLayers(list.versions, shown, list.total);
-    const items = side.createEl("ol", { cls: "stoneintelligence-core" });
-    items.style.height = `${core.height}px`;
-    setStoneImage(items, this.vaultId);
+    const items = side.createEl("ol", { cls: "stoneintelligence-version-list" });
+    const versions = list.versions.slice(0, shown);
     const buttons: HTMLElement[] = [];
     const show = (version: NoteVersion, index: number) => {
       buttons.forEach((button, at) => button.setAttribute("aria-pressed", String(at === index)));
       void this.renderVersionDetail(detail, noteId, version, index === 0, () => this.reloadVersions(section, noteId));
     };
-    core.layers.forEach((layer, index) => {
-      const item = items.createEl("li");
-      item.style.cssText = `top:${layer.top}px;height:${layer.height}px`;
-      const { who, when } = describeVersion(layer.version);
-      const button = item.createEl("button", { cls: "stoneintelligence-layer", attr: { "aria-pressed": "false", title: `${who}, ${when}` } });
-      renderSlice(button, layer.top, layerClip(core.layers[index - 1]?.version.revision ?? null, layer.version.revision));
-      button.createSpan({ cls: "stoneintelligence-layer-who", text: who });
-      button.createSpan({ cls: "stoneintelligence-history-when", text: shortWhen(layer.version.endedAt) });
+    versions.forEach((version, index) => {
+      const { who, when } = describeVersion(version);
+      const button = items.createEl("li").createEl("button", { cls: "stoneintelligence-version", attr: { "aria-pressed": "false", title: `${who}, ${when}` } });
+      renderPerson(button, version.actor);
+      button.createSpan({ cls: "stoneintelligence-version-who", text: who });
+      button.createSpan({ cls: "stoneintelligence-history-when", text: shortWhen(version.endedAt) });
       button.addEventListener("click", () => {
-        show(layer.version, index);
-        // Schmal liegt die Fassung unter dem Kern und wäre sonst außer Sicht.
+        show(version, index);
+        // Schmal liegt die Fassung unter der Liste und wäre sonst außer Sicht.
         detail.scrollIntoView({ block: "nearest" });
       });
       buttons.push(button);
     });
-    show(core.layers[0]!.version, 0);
+    show(versions[0]!, 0);
     const more = list.total - Math.min(shown, list.versions.length);
     if (more > 0 && list.versions.length < MAX_VERSIONS) {
       side.createEl("button", { text: `${more} ältere Versionen zeigen` }).addEventListener("click", () => {

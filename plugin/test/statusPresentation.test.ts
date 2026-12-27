@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SyncActivity } from "../src/sync/SyncActivity";
-import { presentStatus, STONE_SPLIT, STONE_WHOLE } from "../src/ui/statusPresentation";
+import { presentStatus } from "../src/ui/statusPresentation";
 
 function activity(setup: (a: SyncActivity) => void): SyncActivity {
   const a = new SyncActivity(() => 1_000_000);
@@ -32,8 +32,7 @@ describe("presentStatus", () => {
     }), { pending: 0 });
 
     expect(status.label).toBe("Synchronisiere 2/10");
-    expect(status.gap).toBeCloseTo(0.8);
-    expect(status.icon).toBe(STONE_SPLIT);
+    expect(status.icon).toBe("refresh-cw");
   });
 
   it("should_mentionWaitingChanges_whenOffline", () => {
@@ -63,28 +62,21 @@ describe("presentStatus", () => {
     expect(status.tooltip).toContain("vor 2 Min.");
   });
 
-  it("should_beWhole_onlyWhenEverythingIsSynced", () => {
-    const whole = presentStatus(activity(() => {}), { pending: 0 });
-    expect(whole.gap).toBe(0);
-    expect(whole.icon).toBe(STONE_WHOLE);
-    expect(presentStatus(activity(() => {}), { pending: 2 }).icon).toBe(STONE_SPLIT);
-
-    const states: Parameters<SyncActivity["update"]>[0][] = [
-      { configured: false }, { signedIn: false }, { paused: true }, { connection: "offline" }, { connection: "connecting" }, { blocked: "Grund" },
-    ];
-    for (const state of states) {
-      const split = presentStatus(activity((a) => a.update(state)), { pending: 0 });
-      expect(split.gap, JSON.stringify(state)).toBe(1);
-      expect(split.icon, JSON.stringify(state)).toBe(STONE_SPLIT);
-    }
-    expect(presentStatus(activity((a) => a.reportProblem("a.md", "x")), { pending: 0 }).gap).toBe(1);
+  it("should_showTheCheckmark_onlyWhenEverythingIsSynced", () => {
+    expect(presentStatus(activity(() => {}), { pending: 0 }).icon).toBe("check");
+    expect(presentStatus(activity(() => {}), { pending: 2 }).icon).toBe("refresh-cw");
   });
 
-  it("should_keepAVisibleGap_untilThePassIsReallyOver", () => {
-    const almost = presentStatus(activity((a) => { a.beginPass(1); a.advancePass(); }), { pending: 0 });
-    expect(almost.gap).toBeGreaterThan(0);
-    const unknown = presentStatus(activity((a) => a.beginPass(0)), { pending: 0 });
-    expect(unknown.gap).toBe(1);
+  it("should_giveEveryStateItsOwnIcon", () => {
+    const icon = (state: Parameters<SyncActivity["update"]>[0]) => presentStatus(activity((a) => a.update(state)), { pending: 0 }).icon;
+
+    expect(icon({ configured: false })).toBe("settings");
+    expect(icon({ signedIn: false })).toBe("log-in");
+    expect(icon({ paused: true })).toBe("pause");
+    expect(icon({ connection: "connecting" })).toBe("refresh-cw");
+    expect(icon({ connection: "offline" })).toBe("cloud-off");
+    expect(icon({ blocked: "Grund" })).toBe("shield-off");
+    expect(presentStatus(activity((a) => a.reportProblem("a.md", "x")), { pending: 0 }).icon).toBe("alert-triangle");
   });
 
   it("should_showWhyTheDeviceIsBlocked_whenThePluginPolicyRefusesIt", () => {

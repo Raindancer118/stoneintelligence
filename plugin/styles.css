@@ -1,22 +1,4 @@
-/* StoneIntelligence: Farben, Schrift und Abstände kommen aus Obsidian, damit jedes Theme greift.
-   Eigen ist nur der Stein des Vaults. */
-
-/* Der Stein: ganz, wenn alle denselben Stand haben, sonst entlang der Schnittkurve gespalten. */
-.stoneintelligence-stone {
-  --si-gap: 0;
-  position: relative;
-  overflow: hidden;
-}
-.stoneintelligence-stone > div {
-  position: absolute;
-  inset: -24px 0;
-  transform-origin: 50% 100%;
-  background: var(--si-stone-image) center / cover;
-  transition: transform 400ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.stoneintelligence-stone.is-split > div:first-child { visibility: hidden; }
-.stoneintelligence-stone > div:nth-child(2) { transform: translateX(calc(var(--si-gap) * -5px)) rotate(calc(var(--si-gap) * -4deg)); }
-.stoneintelligence-stone > div:nth-child(3) { transform: translateX(calc(var(--si-gap) * 5px)) rotate(calc(var(--si-gap) * 4deg)); }
+/* StoneIntelligence: Farben, Schrift und Abstände kommen aus Obsidian, damit jedes Theme greift. */
 
 .stoneintelligence-initial {
   display: inline-grid;
@@ -44,9 +26,7 @@
 .stoneintelligence-status-bar.is-error { color: var(--text-error); }
 
 /* Seitenleiste */
-.workspace-leaf-content .view-content.stoneintelligence-panel { padding: 0; }
-.stoneintelligence-slab .stoneintelligence-stone { height: 104px; }
-.stoneintelligence-panel-body {
+.workspace-leaf-content .view-content.stoneintelligence-panel {
   display: flex;
   flex-direction: column;
   gap: var(--size-4-5);
@@ -149,13 +129,7 @@
 }
 
 /* Einstellungen */
-.stoneintelligence-settings-status {
-  display: flex;
-  align-items: center;
-  gap: var(--size-4-4);
-  margin-bottom: var(--size-4-6);
-}
-.stoneintelligence-settings-status .stoneintelligence-stone { flex: none; width: 128px; height: 64px; }
+.stoneintelligence-settings-status { margin-bottom: var(--size-4-6); }
 .stoneintelligence-settings-status .stoneintelligence-state-label { margin-top: 0; font-size: var(--font-ui-medium); font-weight: var(--font-semibold); }
 .stoneintelligence-advanced { margin-top: var(--size-4-6); }
 .stoneintelligence-advanced > summary { padding: var(--size-4-2) 0; color: var(--text-muted); font-size: var(--font-ui-small); cursor: pointer; }
@@ -171,7 +145,6 @@
 .stoneintelligence-person-name { display: flex; align-items: center; gap: var(--size-4-2); }
 
 /* Verbinden */
-.stoneintelligence-connect .stoneintelligence-stone { height: 120px; margin-bottom: var(--size-4-4); }
 .stoneintelligence-connect-option { padding: var(--size-4-3) 0; border-top: var(--border-width) solid var(--background-modifier-border); }
 .stoneintelligence-connect-option h4 { margin: 0 0 var(--size-4-1); }
 .stoneintelligence-connect-option p { margin: var(--size-4-1) 0; }
@@ -263,33 +236,21 @@
 .stoneintelligence-history-events li:first-child { border-top: 0; }
 .stoneintelligence-history-when { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .stoneintelligence-versions { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: var(--size-4-8); margin-bottom: var(--size-4-8); }
-.stoneintelligence-core { position: relative; margin: 0 0 var(--size-4-4); padding: 0; list-style: none; }
-.stoneintelligence-core > li { position: absolute; inset-inline: 0; }
-button.stoneintelligence-layer {
-  position: relative;
-  display: block;
+.stoneintelligence-version-list { margin: 0 calc(-1 * var(--size-4-2)) var(--size-4-4); padding: 0; list-style: none; }
+button.stoneintelligence-version {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--size-4-2);
   width: 100%;
-  height: 100%;
-  padding: var(--size-2-1) 0 0 60px;
-  border-radius: 0;
+  height: auto;
+  padding: var(--size-4-2);
   background: none;
   box-shadow: none;
-  text-align: start;
-  line-height: 20px;
-  white-space: nowrap;
 }
-button.stoneintelligence-layer:hover { background: none; box-shadow: none; }
-/* Alle Stücke zeigen dasselbe Foto weiter, deshalb laufen die Adern über die Schnitte. */
-.stoneintelligence-slice {
-  position: absolute;
-  inset: -6px auto 0 0;
-  width: 40px;
-  background: var(--si-stone-image) -120px 0 / 420px;
-  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.stoneintelligence-layer[aria-pressed="true"] > .stoneintelligence-slice { transform: translateX(8px); }
-.stoneintelligence-layer[aria-pressed="true"] > .stoneintelligence-layer-who { font-weight: var(--font-semibold); }
-.stoneintelligence-layer-who { margin-inline-end: var(--size-4-2); }
+button.stoneintelligence-version:hover { background: var(--background-modifier-hover); box-shadow: none; }
+button.stoneintelligence-version[aria-pressed="true"] { background: var(--background-modifier-active-hover); }
+.stoneintelligence-version-who { flex: 1; min-width: 0; overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
 .stoneintelligence-version-detail { display: grid; align-content: start; justify-items: start; gap: var(--size-4-2); min-width: 0; }
 .stoneintelligence-version-detail > * { margin: 0; }
 .stoneintelligence-diff { width: 100%; max-height: 50vh; overflow: auto; font-size: var(--font-ui-small); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
@@ -357,7 +318,7 @@ button.stoneintelligence-link:hover { color: var(--text-normal); }
 .stoneintelligence-ask-answer { padding: 0 0 var(--size-4-5); }
 
 /* Obsidian zeigt den Fokus als Schatten, den die flachen Knöpfe oben abschalten. */
-button:is(.stoneintelligence-link, .stoneintelligence-layer):focus-visible,
+button:is(.stoneintelligence-link, .stoneintelligence-version):focus-visible,
 .stoneintelligence-admin-tabs > button:focus-visible,
 .stoneintelligence-list .setting-item button:is(.mod-warning, .mod-destructive):focus-visible {
   outline: 2px solid var(--background-modifier-border-focus);
@@ -365,12 +326,8 @@ button:is(.stoneintelligence-link, .stoneintelligence-layer):focus-visible,
 }
 
 .is-mobile .stoneintelligence-admin-tabs > button,
-.is-mobile button.stoneintelligence-link { min-height: 44px; }
+.is-mobile button:is(.stoneintelligence-link, .stoneintelligence-version) { min-height: 44px; }
 
 @media (max-width: 700px) {
   .stoneintelligence-versions { grid-template-columns: minmax(0, 1fr); gap: var(--size-4-4); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stoneintelligence-stone > div,
-  .stoneintelligence-slice { transition: none; }
 }

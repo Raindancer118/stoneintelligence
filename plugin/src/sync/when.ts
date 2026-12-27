@@ -7,7 +7,7 @@ function dayNumber(date: Date, timeZone?: string): number {
   return Date.UTC(year!, month! - 1, day!) / DAY;
 }
 
-/** Kurze Zeitangabe für Listen und Schichten: so genau wie nötig. */
+/** Kurze Zeitangabe für Listen: so genau wie nötig. */
 export function shortWhen(iso: string, now = new Date(), timeZone?: string): string {
   const date = new Date(iso);
   const days = dayNumber(now, timeZone) - dayNumber(date, timeZone);

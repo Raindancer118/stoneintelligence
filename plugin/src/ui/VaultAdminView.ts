@@ -9,7 +9,7 @@ import {
 } from "../sync/NoteApiClient";
 import { confirmAction } from "./ConfirmModal";
 import { idpLinkText, personLabel } from "./peopleText";
-import { markPerson } from "./stoneArt";
+import { markPerson } from "./person";
 
 export const VIEW_TYPE_VAULT_ADMIN = "stoneintelligence-vault-admin";
 

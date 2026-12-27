@@ -5,7 +5,7 @@ import { placeAnchors } from "../sync/commentAnchor";
 import { type Member, segments } from "../sync/commentText";
 import type { CommentThreadView, NoteApiClient } from "../sync/NoteApiClient";
 import { renderComposer } from "./commentComposer";
-import { renderPerson } from "./stoneArt";
+import { renderPerson } from "./person";
 import { explainCommentError } from "./mentionNotice";
 
 export const VIEW_TYPE_COMMENTS = "stoneintelligence-comments";
