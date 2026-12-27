@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => { await mockWorkspace(page); });
 async function openNote(page: import("@playwright/test").Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Ordner Projekte" }).click();
-  await page.getByRole("button", { name: "Kundenportal Projekte" }).click();
+  await page.getByRole("button", { name: "Kundenportal", exact: true }).click();
   await expect(page.getByText("Hier sammeln wir Entscheidungen", { exact: false })).toBeVisible();
 }
 

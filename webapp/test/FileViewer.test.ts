@@ -23,7 +23,8 @@ describe("Dateiansicht", () => {
     const image = await screen.findByRole("img", { name: "Foto.png" });
     expect(image.getAttribute("src")).toBe("blob:preview");
     expect(api.fileBlob).toHaveBeenCalledWith("vault", "f1");
-    expect(screen.getByText("2 KB · Bilder")).toBeTruthy();
+    expect(screen.getByText("2 KB")).toBeTruthy();
+    expect(screen.getByText("Bilder")).toBeTruthy();
   });
 
   it("shows PDFs in the browser's viewer", async () => {

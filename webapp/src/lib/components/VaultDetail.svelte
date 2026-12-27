@@ -7,6 +7,7 @@
   import { explainAccessError, permissionWord, permissionsLabel, type Permission } from "../accessPlan";
   import { describeEvent, formatDate, retentionLabel, type HistoryEvent } from "../historyText";
   import { idpLinkText, personLabel } from "../peopleText";
+  import PersonMark from "./PersonMark.svelte";
   import InvitePeople from "./InvitePeople.svelte";
   import DevicesPanel from "./DevicesPanel.svelte";
 
@@ -111,6 +112,8 @@
   }
 
   onMount(refresh);
+
+  $effect(() => { if (page === "log" && log === null) void loadLog(); });
 
   async function loadLog() {
     try { log = await api.vaultLog(vault.id, "", 50); }
@@ -235,7 +238,9 @@
 </script>
 
 
-{#if adminPages.length > 1}<nav class="admin-tabs" aria-label="Verwaltungsbereiche">{#each adminPages as item}<button class:active={page === item.id} aria-pressed={page === item.id} onclick={() => void withTransition(() => page = item.id, "tab")}>{item.label}</button>{/each}</nav>{/if}
+<div class="management" class:with-tabs={adminPages.length > 1}>
+{#if adminPages.length > 1}<nav class="admin-tabs" aria-label="Verwaltungsbereiche">{#each adminPages as item}<button class:active={page === item.id} aria-pressed={page === item.id} onclick={() => void withTransition(() => page = item.id)}>{item.label}</button>{/each}</nav>{/if}
+<div class="management-body">
 {#if skeleton}<Skeleton kind="list" gated label="Verwaltung wird geladen…" />{:else if loading}<p class="sr-only" role="status">Verwaltung wird geladen…</p>{/if}
 
 {#if error}
@@ -251,9 +256,9 @@
     <tbody>
       {#each members as member (member.subject)}
         <tr>
-          <td class="label">{personLabel(member.subject, member.displayName)}{member.subject === me ? " (du)" : ""}</td>
-          <td class="permissions">{permissionsLabel(member.permissions)}{member.groups.length ? ` · ${member.groups.map(g => g.name).join(", ")}` : ""}</td>
-          <td class="actions"><button class="link" onclick={() => removeFromVault(member.subject)}>{member.subject === me ? "Vault verlassen" : "entfernen"}</button></td>
+          <td class="label"><PersonMark actor={member.subject} />{personLabel(member.subject, member.displayName)}{member.subject === me ? " (du)" : ""}</td>
+          <td class="permissions">{permissionsLabel(member.permissions)}{member.groups.length ? `, in ${member.groups.map(g => g.name).join(", ")}` : ""}</td>
+          <td class="actions"><button class="link" onclick={() => removeFromVault(member.subject)}>{member.subject === me ? "Vault verlassen" : "Entfernen"}</button></td>
         </tr>
       {/each}
     </tbody>
@@ -270,7 +275,7 @@
 <section class="admin-section"><h3>Große Vaults</h3><label class="toggle"><input type="checkbox" checked={vault.selectiveSync ?? false} disabled={savingAreas} onchange={e => setSelectiveSync(e.currentTarget.checked)} /> Nur Arbeitsbereiche synchronisieren</label><p class="hint">Jedes Obsidian lädt dann nur die Ordner, die seine Person wählt, statt des ganzen Vaults. Einzelne Geräte können es trotzdem umstellen.</p></section>
 <section class="admin-section retention"><h3>Aufbewahrung des Protokolls</h3>
   {#if retentionLoading}<Skeleton kind="panel" rows={1} label="Aufbewahrung wird geladen…" />
-  {:else if retention !== undefined}<label>Protokoll aufbewahren
+  {:else if retention !== undefined}<label><span class="sr-only">Protokoll aufbewahren</span>
     <select value={retention === null ? "" : String(retention)} onchange={e => void setRetention(e.currentTarget)}>
       <option value="">Unbegrenzt</option>
       {#each retentionOptions as days}<option value={String(days)}>{retentionLabel(days)}</option>{/each}
@@ -329,7 +334,7 @@
       <h4 class="visually-hidden">{group.name}</h4>
 
       <div class="idp-link" class:linked={!!group.idpGroup}>
-        <p class="eyebrow">Identitätsanbieter</p>
+        <h4>Firmen-Login</h4>
         <p>{idpLinkText({ idpGroup: group.idpGroup ?? null, idpMemberCount: group.idpMemberCount ?? null }) ?? "Gruppe aus dem Firmen-Login verknüpfen: Wer dort Mitglied ist, ist es hier auch – ohne Einladung."}</p>
         <form class="row-form" onsubmit={(e) => { e.preventDefault(); linkIdpGroup(group); }}>
           <input type="text" maxlength="256" aria-label={`Gruppe beim Identitätsanbieter für ${group.name}`}
@@ -345,7 +350,7 @@
       <ul class="members">
         {#each group.memberSubjects as subject}
           <li>
-            {personLabel(subject, group.memberNames?.[subject])}
+            <span class="name"><PersonMark actor={subject} />{personLabel(subject, group.memberNames?.[subject])}</span>
             <button class="link" onclick={() => removeMember(group.id, subject)}>Entfernen</button>
           </li>
         {/each}
@@ -383,23 +388,20 @@
 {/if}
 {#if page === "log"}
 <section>
-  <div class="log-export"><span class="hint">Das ganze Protokoll als Datei, etwa für eure Sicherheitsüberwachung:</span><button class="secondary" disabled={exporting} onclick={() => exportLog("csv")}>Als CSV herunterladen</button><button class="secondary" disabled={exporting} onclick={() => exportLog("jsonl")}>Als JSON Lines</button></div>
+  <h3>Letzte Ereignisse</h3>
   {#if log === null}
-    <button class="secondary" onclick={loadLog}>Letzte Ereignisse anzeigen</button>
+    {#if !error}<Skeleton kind="list" label="Protokoll wird geladen…" />{/if}
   {:else if log.length === 0}
     <p class="hint">Noch nichts, was du sehen darfst.</p>
   {:else}
     <ol class="log">{#each log as event}<li><span>{describeEvent(event)}</span><span class="hint">{formatDate(event.occurredAt)}</span></li>{/each}</ol>
   {/if}
 </section>
-
-{/if}
-{#if page === "settings"}
 <section>
-  <h3>Freigaben</h3>
-  <p class="hint">Wer welche Notiz oder welchen Ordner sehen und bearbeiten darf, legst du jetzt direkt dort fest: im Reiter „Notizen“ über „Freigabe“ – oder in Obsidian per Rechtsklick → „Freigabe…“.</p>
+  <h3>Ganzes Protokoll</h3>
+  <div class="log-export"><span class="hint">Alle Ereignisse als Datei, etwa für eure Sicherheitsüberwachung</span><button class="secondary" disabled={exporting} onclick={() => exportLog("csv")}>Als CSV herunterladen</button><button class="secondary" disabled={exporting} onclick={() => exportLog("jsonl")}>Als JSON Lines</button></div>
 </section>
 
-
 {/if}
 {/if}
+</div></div>

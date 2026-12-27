@@ -33,7 +33,7 @@ describe("share panel", () => {
     render(SharePanel, { props: { vault, target, onClose: vi.fn() } });
 
     expect(await screen.findByLabelText("Rechte für ben")).toBeTruthy();
-    expect(screen.getByText(/Kein Zugriff · Freigabe für Ordner „Team“ · Lektorat/)).toBeTruthy();
+    expect(screen.getByText(/Kein Zugriff, Freigabe für Ordner „Team“, in Lektorat/)).toBeTruthy();
     expect(screen.getByText("Von weiter oben")).toBeTruthy();
   });
 

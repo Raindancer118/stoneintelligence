@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Icon from "./Icon.svelte";
+  import { shortWhen } from "../when";
   import { api, type CommentNotification } from "../api";
 
   /** Erwähnungen aus allen Vaults (ADR 0016); alle 60 s abgefragt, solange der Tab sichtbar ist. */
@@ -30,15 +31,17 @@
   async function readAll() {
     try { await api.markNotificationsRead(); items = items.map(i => ({ ...i, read: true })); unread = 0; } catch { failed = true; }
   }
+  function outside(event: PointerEvent) { if (menu?.open && !menu.contains(event.target as Node)) menu.open = false; }
   onMount(() => {
     void refresh();
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, POLL_MS);
     return () => window.clearInterval(timer);
   });
 </script>
+<svelte:window onpointerdown={outside} />
 <details class="bell" bind:this={menu} ontoggle={() => { if (menu?.open) void refresh(); }}>
-  <summary class="bell-button" aria-label={unread ? `Hinweise, ${unread} ungelesen` : "Hinweise"} title="Hinweise"><Icon name="bell" size={18} />{#if unread}<span class="bell-count" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>{/if}</summary>
-  <div class="bell-menu" role="group" aria-label="Hinweise">
+  <summary class="icon-button bell-button" aria-label={unread ? `Hinweise, ${unread} ungelesen` : "Hinweise"} title="Hinweise"><Icon name="bell" size={18} />{#if unread}<span class="bell-count" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>{/if}</summary>
+  <div class="popover bell-menu" role="group" aria-label="Hinweise">
     {#if items.length === 0}
       <p class="hint bell-empty">{failed ? "Hinweise sind gerade nicht erreichbar." : "Keine Hinweise."}</p>
     {:else}
@@ -46,9 +49,9 @@
         {#each items as item (item.id)}
           <li><button class="bell-item" class:unread={!item.read} onclick={() => open(item)}>
             <span class="bell-line"><strong>{item.actorName}</strong> hat dich erwähnt</span>
-            <span class="path">{item.vaultName ? `${item.vaultName} · ` : ""}{fileName(item.notePath)}</span>
+            <span class="bell-note">{fileName(item.notePath)}{item.vaultName ? ` in ${item.vaultName}` : ""}</span>
             <span class="bell-excerpt">{item.excerpt}</span>
-            <time datetime={item.createdAt}>{time(item.createdAt)}</time>
+            <time datetime={item.createdAt} title={time(item.createdAt)}>{shortWhen(item.createdAt)}</time>
           </button></li>
         {/each}
       </ul>

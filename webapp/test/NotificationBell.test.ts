@@ -21,7 +21,7 @@ describe("notification bell", () => {
     const bell = await screen.findByRole("group", { hidden: true, name: "Hinweise" });
     await waitFor(() => expect(screen.getByLabelText("Hinweise, 1 ungelesen")).toBeTruthy());
     expect(bell.textContent).toContain("Anna Adler hat dich erwähnt");
-    expect(bell.textContent).toContain("Team · Plan");
+    expect(bell.textContent).toContain("Plan in Team");
     expect(bell.textContent).toContain("Schau mal @Tom");
   });
 

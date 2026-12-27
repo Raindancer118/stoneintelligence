@@ -4,7 +4,9 @@
   import type { User } from "oidc-client-ts";
   import { completeLogin, getUser, login as startLogin, logout as startLogout, preferredUsername } from "./lib/auth";
   import { api, type CommentNotification, type Note, type Vault } from "./lib/api";
-  import Sidebar from "./lib/components/Sidebar.svelte";
+  import VaultMenu from "./lib/components/VaultMenu.svelte";
+  import Stone from "./lib/components/Stone.svelte";
+  import { stoneFor } from "./lib/stone";
   import InviteLanding from "./lib/components/InviteLanding.svelte";
   import ObsidianSetup from "./lib/components/ObsidianSetup.svelte";
   import PrivacyPolicy from "./lib/components/PrivacyPolicy.svelte";
@@ -22,6 +24,10 @@
   let jumping = $state(false);
   let jumpNote = $state<Note | null>(null);
   let copied = $state(false);
+  let vaultMenu = $state(false);
+  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "");
+  let online = $state(typeof navigator === "undefined" || navigator.onLine !== false);
+  let accountMenu = $state<HTMLDetailsElement | null>(null);
   let canManage = $state(false);
   const areas = $derived([
     { id: "notes", label: "Notizen" }, { id: "ask", label: "Frag den Vault" }, { id: "ai", label: "Dokumente & KI" },
@@ -32,6 +38,9 @@
   function toggleNavigation() {
     collapsed = !collapsed;
     try { localStorage.setItem("stone.navigation.collapsed", String(collapsed)); } catch { /* Private browsing can disable storage. */ }
+  }
+  function closeMenus(event: PointerEvent) {
+    if (accountMenu?.open && !accountMenu.contains(event.target as Node)) accountMenu.open = false;
   }
   function keyboard(event: KeyboardEvent) {
     if (user && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); jumping = !jumping; }
@@ -87,6 +96,10 @@
   let authBusy = $state(false);
   /** Die API hat 401 gemeldet; ein Entwurf bleibt bis zur bewussten erneuten Anmeldung erhalten. */
   let sessionExpired = $state(false);
+  /** Gespalten: der Browser kennt gerade nicht den Stand der anderen. */
+  const split = $derived(!online || sessionExpired);
+  const stone = $derived(selected ? stoneFor(selected.id) : null);
+
   function relogin() {
     if (mayLeave()) void authenticate();
   }
@@ -124,9 +137,9 @@
   function mayLeave() { return !dirty || window.confirm("Ungespeicherte Änderungen verwerfen? Speichere oder exportiere deinen Entwurf, wenn du ihn behalten möchtest."); }
   function choose(vault: Vault) {
     if (selected?.id === vault.id || !mayLeave()) return;
-    void withTransition(() => { selected = vault; jumpNote = null; mobileOpen = false; section = "notes"; dirty = false; canManage = false; }, "area");
+    void withTransition(() => { selected = vault; jumpNote = null; mobileOpen = false; section = "notes"; dirty = false; canManage = false; });
   }
-  function navigate(next: Section) { if ((next !== section || setupPage) && mayLeave()) void withTransition(() => { section = next; setupPage = false; dirty = false; jumpNote = null; }, "area"); mobileOpen = false; jumping = false; }
+  function navigate(next: Section) { if ((next !== section || setupPage) && mayLeave()) void withTransition(() => { section = next; setupPage = false; dirty = false; jumpNote = null; }); mobileOpen = false; jumping = false; }
   async function refreshVaults(created?: Vault) {
     const loaded = await api.listVaults();
     if (!alive) return;
@@ -182,54 +195,70 @@
 </script>
 
 <svelte:head><title>{selected ? `${selected.name} · ` : ""}StoneIntelligence</title><meta name="description" content="Deine Notizen lesen, bearbeiten und gemeinsam organisieren." /></svelte:head>
-<svelte:window onkeydown={keyboard} />
+<svelte:window onkeydown={keyboard} onpointerdown={closeMenus} ononline={() => online = true} onoffline={() => online = false} />
 <a class="skip-link" href="#workspace">Zum Inhalt</a>
+{#snippet brand(leave: (event: MouseEvent) => void)}<a class="gate-brand" href="/" onclick={leave}><img src="/logo.png" alt="" width="28" height="28" /><span>StoneIntelligence</span></a>{/snippet}
+{#snippet loadFailed(what: string)}<p class="feedback error" role="alert">{what} konnte nicht geladen werden. <button onclick={() => window.location.reload()}>Erneut versuchen</button></p>{/snippet}
 {#if loading}
-  <main id="workspace" class="boot" role="status"><img src="/logo.png" alt="" width="48" height="48" /><p>Dein Arbeitsplatz wird geladen…</p></main>
+  <main id="workspace" class="boot" role="status"><p class="sr-only">Dein Arbeitsplatz wird geladen…</p></main>
 {:else if privacyPage}
-  <main id="workspace" class="standalone"><a class="gate-brand" href="/" onclick={leavePrivacy}><img src="/logo.png" alt="" width="40" height="40" /><span>StoneIntelligence</span></a><PrivacyPolicy onBack={leavePrivacy} /></main>
+  <main id="workspace" class="standalone"><header class="gate-top">{@render brand(leavePrivacy)}<ThemeToggle /></header><PrivacyPolicy onBack={leavePrivacy} /></main>
 {:else if inviteToken}
   <InviteLanding token={inviteToken} signedIn={user !== null} onLogin={() => authenticate()} onJoined={joined} />
 {:else if setupPage && !user}
-  <main id="workspace" class="standalone"><a class="gate-brand" href="/" onclick={leaveSetup}><img src="/logo.png" alt="" width="40" height="40" /><span>StoneIntelligence</span></a><ObsidianSetup vaults={[]} signedIn={false} onLogin={() => authenticate()} /></main>
+  <main id="workspace" class="standalone"><header class="gate-top">{@render brand(leaveSetup)}<ThemeToggle /></header><ObsidianSetup vaults={[]} signedIn={false} onLogin={() => authenticate()} /></main>
 {:else if !user}
-  <main id="workspace" class="door">
-    <header class="door-top"><a class="gate-brand" href="/"><img src="/logo.png" alt="" width="28" height="28" /><span>StoneIntelligence</span></a><ThemeToggle /></header>
+  <main id="workspace" class="door" class:opening={authBusy}>
+    <div class="door-stone" aria-hidden="true"><img class="door-left" src="/stones/door-left.webp" alt="" /><img class="door-right" src="/stones/door-right.webp" alt="" /></div>
+    <header class="gate-top"><span class="gate-brand"><img src="/logo.png" alt="" width="28" height="28" /><span>StoneIntelligence</span></span><ThemeToggle /></header>
     <section class="door-login">
-      <h1>Bei StoneIntelligence anmelden</h1>
-      <p>Die Notizen deiner Vaults lesen, schreiben und freigeben, im Browser und in Obsidian, live mit allen, die gerade mitschreiben.</p>
+      <h1>Eure Notizen, in Obsidian und im Browser</h1>
       {#if error}<p class="feedback error" role="alert">{error}</p>{/if}
-      <div class="door-actions"><button class="primary" disabled={authBusy} onclick={() => authenticate()}>{authBusy ? "Anmeldung wird geöffnet…" : "Mit Authentik anmelden"}</button><a class="button-link" href="/setup" onclick={openSetup}>Obsidian einrichten</a></div>
+      <button class="primary" disabled={authBusy} onclick={() => authenticate()}>{authBusy ? "Anmeldung wird geöffnet…" : "Mit Authentik anmelden"}</button>
+      <a href="/setup" onclick={openSetup}>Obsidian einrichten</a>
     </section>
-    <figure class="door-product" aria-hidden="true"><img class="only-light" src="/door-app-light.png" alt="" width="1440" height="900" /><img class="only-dark" src="/door-app-dark.png" alt="" width="1440" height="900" /></figure>
   </main>
 {:else}
-  <div class="shell" class:nav-collapsed={collapsed}>
-    <aside class="main-navigation" class:mobile-open={mobileOpen} aria-label="Hauptnavigation">
-      <div class="brand"><img src="/logo.png" alt="" width="28" height="28" /><span>Stone<span class="brand-light">Intelligence</span></span><button class="nav-collapse quiet" aria-label={collapsed ? "Navigation ausklappen" : "Navigation einklappen"} title={collapsed ? "Navigation ausklappen" : "Navigation einklappen"} aria-expanded={!collapsed} onclick={toggleNavigation}><Icon name="panel" size={18} /></button></div>
-      <div class="vault-switcher"><Sidebar {vaults} selectedId={selected?.id ?? null} onSelect={choose} onCreated={refreshVaults} canCreate={() => mayLeave()} /></div>
-      {#if selected}<nav class="area-nav" aria-label="Vault-Bereiche">{#each areas as area}<button class:active={section === area.id && !setupPage} aria-label={area.label} title={area.label} aria-pressed={section === area.id && !setupPage} onclick={() => navigate(area.id as typeof section)}><Icon name={area.id} /><span>{area.label}</span></button>{/each}</nav>{/if}
-      <div class="nav-bottom">{#if !selected}<a href="/setup" onclick={openSetup}><Icon name="obsidian" /><span>Obsidian einrichten</span></a>{/if}<div class="account"><span class="avatar">{preferredUsername(user).slice(0, 1).toUpperCase()}</span><span class="account-name">{preferredUsername(user)}<small>Dein Konto</small></span><button class="quiet" disabled={authBusy} onclick={() => authenticate(true)}>Abmelden</button></div></div>
+  <div class="shell" class:nav-collapsed={collapsed} class:in-notes={section === "notes" && !setupPage && selected !== null} style={stone ? `--stone-light:${stone.onLight};--stone-dark:${stone.onDark}` : undefined}>
+    <aside class="strata" aria-label="Vaults">
+      {#each vaults as vault (vault.id)}<button class="stratum" class:active={vault.id === selected?.id} aria-label={vault.name} title={vault.name} aria-current={vault.id === selected?.id ? "true" : undefined} onclick={() => choose(vault)}><Stone vaultId={vault.id} large={vault.id === selected?.id} split={split && vault.id === selected?.id} /></button>{/each}
     </aside>
-    <div class="main-column">
-      <header class="app-header"><button class="mobile-toggle quiet" aria-label={mobileOpen ? "Menü schließen" : "Menü öffnen"} aria-expanded={mobileOpen} onclick={() => mobileOpen = !mobileOpen}><Icon name="panel" /></button><div class="breadcrumb">{#if setupPage}<strong>Obsidian einrichten</strong>{:else if selected}<span>{selected.name}</span><span aria-hidden="true">/</span><strong>{areas.find(a => a.id === section)?.label}</strong>{:else}<strong>Willkommen</strong>{/if}</div><button class="quick-trigger" onclick={() => jumping = true}><Icon name="search" /><span>Schnellsprung</span><kbd>⌘ K</kbd></button><NotificationBell onOpen={openNotification} /><ThemeToggle /></header>
-      {#if sessionExpired}<div class="app-error feedback error" role="alert"><p>Deine Anmeldung ist abgelaufen. Ein offener Entwurf bleibt bis zur erneuten Anmeldung erhalten; exportiere ihn vorher, wenn er wichtig ist.</p><button class="secondary" disabled={authBusy} onclick={relogin}>Erneut anmelden</button></div>{/if}
+    <header class="app-header">
+      <button class="icon-button mobile-toggle" aria-label={mobileOpen ? "Menü schließen" : "Menü öffnen"} aria-expanded={mobileOpen} onclick={() => mobileOpen = !mobileOpen}><Icon name={mobileOpen ? "close" : "menu"} /></button>
+      <VaultMenu {vaults} {selected} bind:open={vaultMenu} onSelect={choose} onCreated={refreshVaults} canCreate={() => mayLeave()} />
+      {#if selected}<nav class="area-nav" class:mobile-open={mobileOpen} aria-label="Vault-Bereiche">{#each areas as area}<button class:active={section === area.id && !setupPage} aria-pressed={section === area.id && !setupPage} onclick={() => navigate(area.id as typeof section)}>{area.label}</button>{/each}</nav>{/if}
+      <div class="header-tools">
+        <button class="quick-trigger" aria-label="Schnellsprung" onclick={() => jumping = true}><Icon name="search" size={18} /><span>Suchen</span><kbd>{isMac ? "⌘" : "Strg"} K</kbd></button>
+        <NotificationBell onOpen={openNotification} />
+        <ThemeToggle />
+        <details class="account" bind:this={accountMenu}><summary class="icon-button" aria-label="Dein Konto" title={preferredUsername(user)}><span class="initial">{preferredUsername(user).slice(0, 1).toUpperCase()}</span></summary>
+          <div class="popover"><p>{preferredUsername(user)}</p>{#if !selected}<a href="/setup" onclick={openSetup}>Obsidian einrichten</a>{/if}<button class="menu-item" disabled={authBusy} onclick={() => authenticate(true)}><Icon name="logout" size={18} />Abmelden</button></div>
+        </details>
+      </div>
+    </header>
+    <main id="workspace" class="main-column">
+      {#if sessionExpired}<div class="app-error feedback error" role="alert"><p>Deine Anmeldung ist abgelaufen. Ein offener Entwurf bleibt bis zur erneuten Anmeldung erhalten; exportiere ihn vorher, wenn er wichtig ist.</p><button class="secondary" disabled={authBusy} onclick={relogin}>Erneut anmelden</button></div>
+      {:else if !online}<div class="app-error feedback" role="status"><p>Keine Verbindung. Was du schreibst, lässt sich erst wieder speichern, wenn du online bist.</p></div>{/if}
       {#if error}<div class="app-error feedback error" role="alert"><p>{error}</p><button class="secondary" onclick={() => { error = ""; void refreshVaults().catch(e => error = e.message); }}>Erneut versuchen</button></div>{/if}
-      <main id="workspace">
-        {#if setupPage}<p><a href="/" onclick={leaveSetup}>← Zurück zu den Notizen</a></p><ObsidianSetup {vaults} signedIn={true} onLogin={() => authenticate()} />
-        {:else if selected}
-          {#if section !== "notes"}<div class="workspace-heading"><h1>{areas.find(a => a.id === section)?.label}</h1></div>{:else}<h1 class="sr-only">{selected.name}</h1>{/if}
-          {#key selected.id}
-            {#if section === "obsidian"}<ObsidianSetup vaults={[selected]} signedIn={true} scopedVault={true} onLogin={() => authenticate()} onCopyConfig={copyConfig} {copied} />
-            {:else if section === "ask"}{#await import("./lib/components/AskVault.svelte")}<Skeleton kind="panel" label="Frag den Vault wird geladen…" />{:then module}<module.default vault={selected} onOpenNote={openCited} />{:catch}<p class="feedback error" role="alert">Frag den Vault konnte nicht geladen werden. <button onclick={() => window.location.reload()}>Erneut versuchen</button></p>{/await}
-            {:else if section === "ai"}{#await import("./lib/components/AiWorkspace.svelte")}<Skeleton kind="panel" label="KI-Bereich wird geladen…" />{:then module}<module.default vault={selected} />{:catch}<p class="feedback error" role="alert">Der KI-Bereich konnte nicht geladen werden. <button onclick={() => window.location.reload()}>Erneut versuchen</button></p>{/await}
-            {:else if section === "notes"}{#await import("./lib/components/NotesWorkspace.svelte")}<Skeleton kind="notes" label="Notizbereich wird geladen…" />{:then module}<module.default vault={selected} requestedNote={jumpNote} onDirtyChange={value => dirty = value} onPermissions={permissions => canManage = permissions.includes("MANAGE")} onNavigate={area => navigate(area)} />{:catch}<p class="feedback error" role="alert">Der Notizbereich konnte nicht geladen werden. <button onclick={() => window.location.reload()}>Erneut versuchen</button></p>{/await}
-            {:else}{#key section}{#await import("./lib/components/VaultDetail.svelte")}<Skeleton kind="list" label="Verwaltung wird geladen…" />{:then module}<div class="management"><module.default vault={selected} pages={section === "settings" ? ["settings", "devices", "log"] : ["members", "roles", "groups"]} me={preferredUsername(user)} onRenamed={v => { vaults = vaults.map(old => old.id === v.id ? v : old); selected = v; }} onLeft={() => refreshVaults()} /></div>{:catch}<p class="feedback error" role="alert">Die Verwaltung konnte nicht geladen werden. <button onclick={() => window.location.reload()}>Erneut versuchen</button></p>{/await}{/key}{/if}
-          {/key}
-        {:else}<section class="first-vault"><p class="eyebrow">Ein neuer Anfang</p><h1>Hier beginnt dein<br />gemeinsames Wissen.</h1><p>Lege in der Navigation deinen ersten Vault an. Ein Vault bündelt deine Notizen und legt fest, mit wem du sie teilst.</p><button class="primary" onclick={() => { collapsed = false; mobileOpen = true; }}>Ersten Vault anlegen</button></section>{/if}
-      </main>
-    </div>
+      {#if setupPage}<div class="page"><ObsidianSetup {vaults} signedIn={true} onLogin={() => authenticate()} /></div>
+      {:else if selected}
+        {#key selected.id}
+          {#if section === "notes"}
+            <h1 class="sr-only">{selected.name}</h1>
+            {#await import("./lib/components/NotesWorkspace.svelte")}<Skeleton kind="notes" label="Notizbereich wird geladen…" />{:then module}<module.default vault={selected} requestedNote={jumpNote} {collapsed} onToggleList={toggleNavigation} onDirtyChange={value => dirty = value} onPermissions={permissions => canManage = permissions.includes("MANAGE")} onNavigate={area => navigate(area)} />{:catch}{@render loadFailed("Der Notizbereich")}{/await}
+          {:else}
+            <div class="page">
+              <h1>{areas.find(a => a.id === section)?.label}</h1>
+              {#if section === "obsidian"}<ObsidianSetup vaults={[selected]} signedIn={true} scopedVault={true} onLogin={() => authenticate()} onCopyConfig={copyConfig} {copied} />
+              {:else if section === "ask"}{#await import("./lib/components/AskVault.svelte")}<Skeleton kind="panel" label="Frag den Vault wird geladen…" />{:then module}<module.default vault={selected} onOpenNote={openCited} />{:catch}{@render loadFailed("Frag den Vault")}{/await}
+              {:else if section === "ai"}{#await import("./lib/components/AiWorkspace.svelte")}<Skeleton kind="panel" label="KI-Bereich wird geladen…" />{:then module}<module.default vault={selected} />{:catch}{@render loadFailed("Der KI-Bereich")}{/await}
+              {:else}{#key section}{#await import("./lib/components/VaultDetail.svelte")}<Skeleton kind="list" label="Verwaltung wird geladen…" />{:then module}<module.default vault={selected} pages={section === "settings" ? ["settings", "devices", "log"] : ["members", "roles", "groups"]} me={preferredUsername(user)} onRenamed={v => { vaults = vaults.map(old => old.id === v.id ? v : old); selected = v; }} onLeft={() => refreshVaults()} />{:catch}{@render loadFailed("Die Verwaltung")}{/await}{/key}{/if}
+            </div>
+          {/if}
+        {/key}
+      {:else}<section class="first-vault"><h1>Lege deinen ersten Vault an</h1><p>Ein Vault bündelt Notizen und legt fest, mit wem du sie teilst.</p><button class="primary" onclick={() => vaultMenu = true}>Ersten Vault anlegen</button></section>{/if}
+    </main>
   </div>
 {/if}
-<footer class="legal-links"><span>StoneIntelligence · Raum für Wissen</span><a href="/datenschutz" onclick={openPrivacy}>Datenschutz</a><a href={IMPRINT_URL} rel="noopener">Impressum</a></footer>
+<footer class="legal-links"><a href="/datenschutz" onclick={openPrivacy}>Datenschutz</a><a href={IMPRINT_URL} rel="noopener">Impressum</a></footer>
 {#if jumping && user}<QuickJump vaultId={selected?.id ?? null} {areas} onNote={jumpToNote} onArea={area => navigate(area as typeof section)} onClose={() => jumping = false} />{/if}

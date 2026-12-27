@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceStatusText, deviceTone, formatAllowedLines, parseAllowedLines } from "../src/lib/devicesText";
+import { deviceStatusText, deviceTone, formatAllowedLines, parseAllowedLines, platformName } from "../src/lib/devicesText";
 
 describe("devicesText", () => {
   it("parses one plugin per line with optional pinned versions and comments", () => {
@@ -12,6 +12,10 @@ describe("devicesText", () => {
     expect(parseAllowedLines("ok\n../etc/passwd").error).toContain("../etc/passwd");
     expect(parseAllowedLines("a@1@2").error).toContain("a@1@2");
     expect(parseAllowedLines("a\na@1").error).toContain("mehrfach");
+  });
+
+  it("spells platforms the way their makers do", () => {
+    expect(["macos", "windows", "ios", "linux", "android", "beos"].map(platformName)).toEqual(["macOS", "Windows", "iOS", "Linux", "Android", "beos"]);
   });
 
   it("round-trips", () => {

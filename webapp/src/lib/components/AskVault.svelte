@@ -2,6 +2,7 @@
   import Skeleton from "./Skeleton.svelte";
   import { onDestroy, onMount } from "svelte";
   import { api, type AiService, type AskQuestion, type Vault } from "../api";
+  import { shortWhen } from "../when";
   import { badge, badgeClass, isOpen, omittedText, renderAnswer, statusText } from "../askText";
 
   // "Frag den Vault" (ADR 0017) - dieselben Funktionen wie der Befehl in Obsidian.
@@ -113,11 +114,7 @@
 </script>
 
 <section class="ask">
-  <header class="intro">
-    <h2>Frag den Vault</h2>
-    <p>Stell eine Frage in eigenen Worten. Die Antwort entsteht nur aus Notizen, die du lesen darfst, und nennt ihre Quellen. Was die Notizen nicht hergeben, steht dort auch nicht.</p>
-  </header>
-
+  <p class="lead">Antworten entstehen nur aus Notizen, die du lesen darfst, und nennen ihre Quellen.</p>
   {#if error}<div class="feedback error" role="alert"><p>{error}</p></div>{/if}
 
   {#if loading}
@@ -125,17 +122,20 @@
   {:else if services.length === 0}
     <p class="feedback">Auf diesem Server ist noch keine KI eingerichtet. Sobald der Betrieb einen KI-Dienst anbindet, kannst du hier Fragen an deinen Vault stellen.</p>
   {:else}
-    <form class="upload ask-form" onsubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <label>Deine Frage
-        <textarea rows="3" maxlength={MAX_LENGTH} placeholder="z. B. Welche Meilensteine nennt der Projektplan?" bind:value={text}></textarea>
+    <form class="ask-form" onsubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <label class="ask-field"><span class="sr-only">Deine Frage</span>
+        <textarea rows="2" maxlength={MAX_LENGTH} placeholder="Welche Meilensteine nennt der Projektplan?" bind:value={text} onkeydown={e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void submit(); } }}></textarea>
       </label>
+      <div class="ask-actions">
       {#if services.length > 1}
-        <label>KI-Dienst
+        <label class="ask-service"><span class="sr-only">KI-Dienst</span>
           <select bind:value={serviceId}>
             {#each services as option (option.id)}<option value={option.id}>{option.name}</option>{/each}
           </select>
         </label>
       {/if}
+        <button class="primary" type="submit" disabled={!canAsk}>{asking ? "Wird gestellt…" : "Fragen"}</button>
+      </div>
       {#if service}
         <p class="hint">
           {#if external}Passende Textstellen werden an „{service.name}“ übertragen, aber nur aus Notizen, deren Verfasser einer Auswertung durch externe KI-Anbieter zugestimmt haben (siehe <a href="/datenschutz">Datenschutz</a>).
@@ -145,13 +145,10 @@
       {#if external && consent !== null}
         <label class="toggle"><input type="checkbox" checked={consent} disabled={consentBusy} onchange={e => setConsent(e.currentTarget.checked)} /> Meine Notizen dürfen an externe KI-Anbieter (jederzeit widerrufbar)</label>
       {/if}
-      <div class="ask-actions">
-        <button class="primary" type="submit" disabled={!canAsk}>{asking ? "Wird gestellt…" : "Fragen"}</button>
-      </div>
     </form>
 
-    <section class="block" aria-label="Verlauf der Fragen">
-      <h3>Deine Fragen</h3>
+    <section class="ask-history" aria-label="Verlauf der Fragen">
+      <h2>Deine Fragen</h2>
       {#if history.length === 0}
         <p class="hint">Du hast noch nichts gefragt. Fragen und Antworten siehst nur du.</p>
       {:else}
@@ -161,14 +158,14 @@
               <div class="question-line">
                 <button class="question-head" aria-expanded={openId === item.id} onclick={() => openId = openId === item.id ? null : item.id}>
                   <span class="name">{item.question}</span>
-                  <span class="meta">{serviceName(item.service)} · {when(item.askedAt)}</span>
+                  <span class="meta">{shortWhen(item.askedAt)}, {serviceName(item.service)}</span>
                 </button>
-                <span class="status {badgeClass(item)}">{badge(item)}</span>
+                {#if item.status !== "ANSWERED"}<span class="status {badgeClass(item)}">{badge(item)}</span>{/if}
               </div>
               {#if openId === item.id}
                 <div class="answer">
                   {#if isOpen(item)}
-                    <p class="detail" role="status">{statusText(item)}{#if item.status === "PENDING" && item.waitingForCapacity && item.availableAt} · startet von selbst ab {when(item.availableAt)}{/if}</p>
+                    <p class="detail" role="status">{statusText(item)}{#if item.status === "PENDING" && item.waitingForCapacity && item.availableAt}, startet von selbst ab {when(item.availableAt)}{/if}</p>
                     {#if item.status === "RUNNING" && item.percent !== null}<progress class="job-progress" value={item.percent} max="100" aria-label="Fortschritt"></progress>{/if}
                     <button class="quiet" onclick={() => cancel(item)}>Abbrechen</button>
                   {:else}
@@ -180,8 +177,8 @@
                           {#each item.citations as citation (citation.n)}
                             <li>
                               <button class="source" onclick={() => onOpenNote(citation.noteId, citation.path)} aria-label={`Quelle ${citation.n}: ${citation.path}`}>
-                                <span class="number">[{citation.n}]</span>
-                                <span class="where"><span class="path">{citation.path}</span>{#if citation.heading && !citation.path.endsWith(`${citation.heading}.md`)}<span class="heading"> · {citation.heading}</span>{/if}</span>
+                                <span class="number">{citation.n}</span>
+                                <span class="where"><span class="path">{citation.path}</span>{#if citation.heading && !citation.path.endsWith(`${citation.heading}.md`)}<span class="heading">, Abschnitt „{citation.heading}“</span>{/if}</span>
                               </button>
                               <span class="excerpt">{citation.excerpt}</span>
                             </li>

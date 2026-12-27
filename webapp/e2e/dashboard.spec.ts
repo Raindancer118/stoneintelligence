@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => { await mockWorkspace(page); });
 async function openNote(page: import("@playwright/test").Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Ordner Projekte" }).click();
-  await page.getByRole("button", { name: "Kundenportal Projekte" }).click();
+  await page.getByRole("button", { name: "Kundenportal", exact: true }).click();
   await expect(page.getByText("Hier sammeln wir Entscheidungen", { exact: false })).toBeVisible();
 }
 
@@ -19,7 +19,7 @@ test("read, edit, save and reopen a note", async ({ page }, testInfo) => {
   await expect(page.getByText(/Gespeichert um/)).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Ordner Projekte" }).click();
-  await page.getByRole("button", { name: "Kundenportal Projekte" }).click();
+  await page.getByRole("button", { name: "Kundenportal", exact: true }).click();
   await expect(page.getByText("Im Browser gespeichert.")).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -49,15 +49,15 @@ test("mobile reading has no horizontal overflow and returns to the list", async 
 
 test("rename and confirmed deletion update the note list", async ({ page }) => {
   await openNote(page);
-  await page.getByText("Mehr", { exact: true }).click();
+  await page.getByLabel("Weitere Aktionen").first().click();
   await page.getByRole("button", { name: "Umbenennen / verschieben" }).click();
   await page.getByLabel("Neuer Pfad", { exact: true }).fill("Archiv/Abschluss.md");
   await page.getByRole("button", { name: "Pfad speichern" }).click();
-  await expect(page.getByRole("button", { name: "Abschluss Archiv" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Abschluss", exact: true })).toBeVisible();
   page.once("dialog", dialog => dialog.accept());
-  await page.getByText("Mehr", { exact: true }).click();
+  await page.getByLabel("Weitere Aktionen").first().click();
   await page.getByRole("button", { name: "Notiz löschen" }).click();
-  await expect(page.getByRole("button", { name: "Abschluss Archiv" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Abschluss", exact: true })).toHaveCount(0);
 });
 
 
@@ -66,14 +66,14 @@ test("create a note in a folder and save its first content", async ({ page }) =>
   await page.getByRole("button", { name: "Neue Notiz", exact: true }).click();
   await page.getByLabel("Titel oder Pfad der neuen Notiz").fill("Ideen/Neue Notiz");
   await page.getByRole("button", { name: "Notiz anlegen", exact: true }).click();
-  await expect(page.getByText("Hier ist Platz für deine Gedanken.")).toBeVisible();
+  await expect(page.getByText("Diese Notiz ist noch leer.")).toBeVisible();
   await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
   await page.getByRole("textbox", { name: "Markdown-Inhalt" }).fill("Meine erste Notiz");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText(/Gespeichert um/)).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Ordner Ideen" }).click();
-  await page.getByRole("button", { name: "Neue Notiz Ideen" }).click();
+  await page.getByRole("region", { name: "Notizliste" }).locator(".note-row", { hasText: "Neue Notiz" }).click();
   await expect(page.getByText("Meine erste Notiz", { exact: true })).toBeVisible();
 });
 
@@ -111,7 +111,7 @@ test("reads a document with AI and undoes the result", async ({ page }, testInfo
   await page.getByLabel("Level der Dokumente").selectOption("2");
   await page.getByLabel("Dokumente", { exact: true }).setInputFiles({ name: "Vorlesung Biologie.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 test") });
   await page.getByRole("button", { name: "1 Dokument einlesen" }).click();
-  await expect(page.getByText("Seite 3 von 12 · 25 %")).toBeVisible();
+  await expect(page.getByText("Seite 3 von 12, 25 %")).toBeVisible();
 
   await page.getByRole("button", { name: "Änderungen aus Skript Kapitel 4.pdf anzeigen" }).click();
   await expect(page.getByText("Wissen/Photosynthese.md")).toBeVisible();
@@ -133,7 +133,7 @@ test("asks the vault and opens the cited note", async ({ page }, testInfo) => {
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/");
   await page.getByRole("button", { name: "Frag den Vault" }).click();
-  await expect(page.getByRole("heading", { name: "Frag den Vault", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Frag den Vault", level: 1 })).toBeVisible();
 
   await page.getByLabel("Deine Frage").fill("Welche Bereiche sind freigegeben?");
   await page.getByRole("button", { name: "Fragen", exact: true }).click();

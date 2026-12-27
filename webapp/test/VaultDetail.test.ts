@@ -47,8 +47,8 @@ describe("vault members and management", () => {
     render(VaultDetail, { vault, me: "tom" });
 
     expect(await screen.findByText("tom (du)")).toBeTruthy();
-    expect(screen.getByText("Lesen, Verwalten · Team")).toBeTruthy();
-    await fireEvent.click(screen.getByRole("button", { name: "entfernen" }));
+    expect(screen.getByText("Lesen, Verwalten, in Team")).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: "Entfernen" }));
     await waitFor(() => expect(api.removeFromVault).toHaveBeenCalledWith("vault", "ben"));
     expect(screen.getByRole("button", { name: "Vault verlassen" })).toBeTruthy();
   });
@@ -64,13 +64,14 @@ describe("vault members and management", () => {
 
     expect(await screen.findByText(/niemand mehr den Vault verwalten/)).toBeTruthy();
   });
-  it("shows the vault log on request, in plain words", async () => {
+  it("loads the vault log only when its tab opens, in plain words", async () => {
     vi.mocked(api.vaultLog).mockResolvedValue([{ actor: "tom", action: "MEMBER_REMOVED", payload: { subject: "ben" },
       occurredAt: "2026-09-26T10:00:00Z", noteId: null, path: null, paths: [] }]);
     render(VaultDetail, { vault, me: "tom" });
 
-    await fireEvent.click(await screen.findByRole("button", { name: "Protokoll", exact: true }));
-    await fireEvent.click(await screen.findByRole("button", { name: "Letzte Ereignisse anzeigen" }));
+    const tab = await screen.findByRole("button", { name: "Protokoll", exact: true });
+    expect(api.vaultLog).not.toHaveBeenCalled();
+    await fireEvent.click(tab);
 
     expect(await screen.findByText("tom hat ben aus dem Vault genommen")).toBeTruthy();
   });
@@ -148,6 +149,7 @@ describe("large vaults", () => {
 
   it("downloads the whole log as CSV from the log page", async () => {
     const vault = { id: "vault", name: "Konzern", createdAt: "" };
+    vi.mocked(api.vaultLog).mockResolvedValue([]);
     vi.mocked(api.auditExport).mockResolvedValue(new Blob(["\"occurred_at\"\r\n"], { type: "text/csv" }));
     URL.createObjectURL = vi.fn(() => "blob:log");
     URL.revokeObjectURL = vi.fn();

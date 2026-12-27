@@ -1,11 +1,12 @@
 <script lang="ts">
+  import Icon from "./Icon.svelte";
   import Skeleton from "./Skeleton.svelte";
   import { onDestroy, onMount } from "svelte";
   import { api, type Note } from "../api";
   import { formatSize, previewKind } from "../fileKinds";
 
-  let { note, permissions, onChanged, onDeleted }: {
-    note: Note; permissions: string[]; onChanged: (note: Note) => void; onDeleted: () => void;
+  let { note, permissions, onChanged, onDeleted, onShare }: {
+    note: Note; permissions: string[]; onChanged: (note: Note) => void; onDeleted: () => void; onShare?: () => void;
   } = $props();
 
   /** Bis zu dieser Größe wird die Datei gleich geladen; darüber erst auf Wunsch. */
@@ -75,10 +76,22 @@
 </script>
 
 <article class="document" aria-label="Datei">
-  <header class="document-heading">
-    <div class="title-block"><p class="path">{note.path}</p><h2>{name}</h2><p class="meta">{formatSize(size)} · {folder}</p></div>
-    {#if url}<a class="action secondary" href={url} download={name}>Herunterladen</a>{/if}
+  <header class="document-bar">
+    <p class="path" title={note.path.includes("/") ? note.path : undefined}>{note.path.includes("/") ? folder : ""}</p>
+    <div class="document-actions">
+      {#if url}<a class="action secondary" href={url} download={name}><Icon name="download" size={18} />Herunterladen</a>{/if}
+      {#if onShare}<button class="icon-button" aria-label="Freigeben" title="Freigeben" onclick={onShare}><Icon name="share" size={18} /></button>{/if}
+      {#if permissions.includes("WRITE") || permissions.includes("DELETE")}<details class="more-menu"><summary class="icon-button" aria-label="Weitere Aktionen" title="Mehr"><Icon name="more" size={18} /></summary>
+        <div class="popover menu" role="group" aria-label="Weitere Aktionen">
+          {#if permissions.includes("WRITE")}<button class="menu-item" disabled={busy} onclick={() => { newPath = note.path; renaming = !renaming; }}>Umbenennen / verschieben</button>{/if}
+          {#if permissions.includes("DELETE")}<button class="menu-item menu-danger" disabled={busy} onclick={remove}>Datei löschen</button>{/if}
+        </div></details>{/if}
+    </div>
   </header>
+  <div class="document-main">
+  <h2 class="note-title">{name}</h2>
+  <p class="hint file-size">{formatSize(size)}</p>
+  {#if renaming}<form class="rename-form" onsubmit={(e) => { e.preventDefault(); void rename(); }}><label for="new-file-path">Neuer Pfad</label><input id="new-file-path" bind:value={newPath} required disabled={busy} /><button class="primary" disabled={busy}>Pfad speichern</button><button type="button" class="quiet" onclick={() => renaming = false}>Abbrechen</button></form>{/if}
 
   {#if error}<div class="feedback error" role="alert"><p>{error}</p><button class="secondary" disabled={loading} onclick={load}>Erneut laden</button></div>{/if}
 
@@ -108,13 +121,5 @@
     {/if}
   </div>
 
-  {#if permissions.includes("WRITE") || permissions.includes("DELETE")}
-    <details class="details"><summary>Aktionen</summary>
-      <div class="detail-actions">
-        {#if permissions.includes("WRITE")}<button class="secondary" disabled={busy} onclick={() => { newPath = note.path; renaming = !renaming; }}>Umbenennen / verschieben</button>{/if}
-        {#if permissions.includes("DELETE")}<button class="danger" disabled={busy} onclick={remove}>Datei löschen</button>{/if}
-      </div>
-      {#if renaming}<form class="rename-form" onsubmit={(e) => { e.preventDefault(); void rename(); }}><label for="new-file-path">Neuer Pfad</label><input id="new-file-path" bind:value={newPath} required disabled={busy} /><button class="primary" disabled={busy}>Pfad speichern</button><button type="button" class="quiet" onclick={() => renaming = false}>Abbrechen</button></form>{/if}
-    </details>
-  {/if}
+  </div>
 </article>

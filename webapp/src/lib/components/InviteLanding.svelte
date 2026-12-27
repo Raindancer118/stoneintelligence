@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ThemeToggle from "./ThemeToggle.svelte";
   import Skeleton from "./Skeleton.svelte";
   import { onMount } from "svelte";
   import { api, type InvitationInfo } from "../api";
@@ -29,8 +30,10 @@
   }
 </script>
 
-<main id="workspace" class="invite-landing">
-  <div class="brand"><img src="/logo.png" alt="" width="40" height="40" /><span>StoneIntelligence</span></div>
+<main id="workspace" class="door invite-landing">
+  <div class="door-stone" aria-hidden="true"><img class="door-left" src="/stones/door-left.webp" alt="" /><img class="door-right" src="/stones/door-right.webp" alt="" /></div>
+  <header class="gate-top"><span class="gate-brand"><img src="/logo.png" alt="" width="28" height="28" /><span>StoneIntelligence</span></span><ThemeToggle /></header>
+  <section class="door-login">
   {#if error && !info}
     <h1>Einladung nicht gefunden</h1>
     <p class="error" role="alert">{error}</p><button class="secondary" onclick={load}>Erneut versuchen</button>
@@ -42,11 +45,11 @@
       <p class="lead">{closedText[info.state]}</p>
       {#if !signedIn && info.state === "ACCEPTED"}<button class="primary" onclick={onLogin}>Anmelden</button>{/if}
     {:else}
-      <p class="lead">Du kannst die Notizen dort {info.access === "READ" ? "lesen" : "lesen und bearbeiten"} – im Browser und in Obsidian. Die Einladung ging an {info.maskedEmail} und gilt bis zum {dateFormat.format(new Date(info.expiresAt))}.</p>
+      <p class="lead">Du kannst die Notizen dort {info.access === "READ" ? "lesen" : "lesen und bearbeiten"}. Die Einladung ging an {info.maskedEmail} und gilt bis zum {dateFormat.format(new Date(info.expiresAt)).replaceAll(" ", "\u00a0")}.</p>
       {#if signedIn}
         <button class="primary" disabled={accepting} onclick={accept}>{accepting ? "Wird angenommen…" : "Einladung annehmen"}</button>
       {:else}
-        <div class="choices">
+        <div class="invite-choices">
           {#if info.enrollmentUrl}
             <div>
               <a class="primary button-link" href={info.enrollmentUrl} target="_blank" rel="noopener noreferrer">Neues Konto erstellen</a>
@@ -61,4 +64,5 @@
       {#if error}<p class="error" role="alert">{error}</p>{/if}
     {/if}
   {/if}
+  </section>
 </main>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import NotesWorkspace from "../src/lib/components/NotesWorkspace.svelte";
 import { api } from "../src/lib/api";
 vi.mock("../src/lib/api", async (original) => ({ ...(await original<typeof import("../src/lib/api")>()), api: { listNotes: vi.fn(), listFolder: vi.fn(), folderChildren: vi.fn(), permissions: vi.fn(), createNote: vi.fn(), noteContent: vi.fn(), fileBlob: vi.fn(), similarNotes: vi.fn(), noteHistory: vi.fn(), searchNotes: vi.fn() } }));
@@ -112,8 +112,8 @@ describe("notes workspace", () => {
     await fireEvent.click(await screen.findByRole("button", { name: /Plan/ }));
 
     await fireEvent.click(await screen.findByRole("button", { name: "Ähnliche Notizen" }));
-    expect(await screen.findByText(/91 % ähnlich · „Licht“/)).toBeTruthy();
-    await fireEvent.click(screen.getByRole("button", { name: "Photosynthese" }));
+    expect(await screen.findByText(/91 % ähnlich, „Licht“/)).toBeTruthy();
+    await fireEvent.click(within(screen.getByRole("region", { name: "Ähnliche Notizen" })).getByRole("button", { name: "Photosynthese" }));
 
     expect(api.similarNotes).toHaveBeenCalledWith("vault", "note");
     expect(await screen.findByRole("heading", { name: "Photosynthese" })).toBeTruthy();

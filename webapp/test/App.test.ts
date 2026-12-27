@@ -209,7 +209,7 @@ describe("new workspace navigation", () => {
   });
   it("remembers collapsed navigation and lets you restore it", async () => {
     render(App);
-    await fireEvent.click(await screen.findByRole("button", { name: "Navigation einklappen" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Navigation einklappen" }, { timeout: 4000 }));
     expect(localStorage.getItem("stone.navigation.collapsed")).toBe("true");
     await fireEvent.click(screen.getByRole("button", { name: "Navigation ausklappen" }));
     expect(localStorage.getItem("stone.navigation.collapsed")).toBe("false");

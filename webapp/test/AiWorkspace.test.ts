@@ -174,7 +174,7 @@ describe("KI-Bereich", () => {
     vi.mocked(api.cancelAiJob).mockResolvedValue(job({ id: "wait", status: "CANCELLED" }));
     render(AiWorkspace, { vault });
 
-    await screen.findByText("Seite 2 von 5 · 40 %");
+    await screen.findByText("Seite 2 von 5, 40 %");
     expect(screen.getByText("PDF ist verschlüsselt")).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: "wartet.pdf abbrechen" }));
 

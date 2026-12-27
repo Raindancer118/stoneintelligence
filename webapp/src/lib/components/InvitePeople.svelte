@@ -127,7 +127,7 @@
     <ul class="people">
       {#each pending as invitation (invitation.id)}
         <li>
-          <div><span class="name">{invitation.email}</span> <span class="meta">{invitation.access === "READ" ? "lesen" : "bearbeiten"} · gültig bis {dateFormat.format(new Date(invitation.expiresAt))}</span></div>
+          <div><span class="name">{invitation.email}</span> <span class="meta">{invitation.access === "READ" ? "lesen" : "bearbeiten"}, gültig bis {dateFormat.format(new Date(invitation.expiresAt))}</span></div>
           <button class="quiet" aria-label={`Einladung an ${invitation.email} zurückziehen`} onclick={() => revoke(invitation)}>Zurückziehen</button>
         </li>
       {/each}

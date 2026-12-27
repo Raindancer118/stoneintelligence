@@ -33,6 +33,12 @@ export function deviceStatusText(device: Pick<Device, "status" | "offending" | "
   }
 }
 
+const PLATFORMS: Record<string, string> = { macos: "macOS", windows: "Windows", linux: "Linux", ios: "iOS", android: "Android" };
+
+export function platformName(platform: string): string {
+  return PLATFORMS[platform] ?? platform;
+}
+
 /** Für die Farbe des Status: nur Bedeutung, kein Text. */
 export function deviceTone(device: Pick<Device, "status">): "ok" | "warn" | "bad" {
   return device.status === "COMPLIANT" ? "ok" : device.status === "NON_COMPLIANT" ? "warn" : "bad";

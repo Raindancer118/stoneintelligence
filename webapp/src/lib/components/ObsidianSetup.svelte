@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Stone from "./Stone.svelte";
   import type { Vault } from "../api";
   import { obsidianConnectLink as connectLink, serverHost } from "../connectionConfig";
   import { markConnectOpened } from "../setupSteps";
@@ -20,18 +21,17 @@
 
 <article class="setup">
   {#if single}
-    <div class="quick">
+    <div class="quick"><Stone vaultId={single.id} />
       <div>
         <p class="quick-title">Obsidian und das Plugin hast du schon?</p>
-        <p>Ein Klick – das Plugin legt für „{single.name}“ einen eigenen Obsidian-Vault an oder verbindet den geöffneten, wie du möchtest.</p>
+        <p>Das Plugin fragt, ob „{single.name}“ einen eigenen Obsidian-Vault bekommt oder in den geöffneten soll.</p>
       </div>
       <a class="action primary" href={connectLink(single)} onclick={() => markConnectOpened(single.id)}>Mit „{single.name}“ verbinden</a>
     </div>
-    <p class="lead">Noch nicht eingerichtet? Diese Schritte dauern etwa fünf Minuten – jeder Knopf öffnet Obsidian an der richtigen Stelle.</p>
+    <p class="lead">Sonst dauert das Einrichten etwa fünf Minuten:</p>
   {:else}
-    <p class="eyebrow">In fünf Minuten startklar</p>
     <h1>Obsidian einrichten</h1>
-    <p class="lead">Mit dem StoneIntelligence-Plugin arbeitest du direkt in Obsidian an den gemeinsamen Notizen – live, mit den Cursorn der anderen, auch offline. Jeder Schritt hat einen Knopf, der Obsidian an der richtigen Stelle öffnet.</p>
+    <p class="lead">Mit dem StoneIntelligence-Plugin arbeitest du direkt in Obsidian an den gemeinsamen Notizen und siehst, wo die anderen gerade schreiben. Das Einrichten dauert etwa fünf Minuten.</p>
   {/if}
 
   <ol class="steps">

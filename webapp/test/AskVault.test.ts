@@ -99,7 +99,7 @@ describe("Frag den Vault", () => {
     render(AskVault, { vault, onOpenNote: vi.fn() });
 
     await ask();
-    await screen.findByText("Antwort wird verfasst · 60 %");
+    await screen.findByText("Antwort wird verfasst, 60 %");
     await vi.advanceTimersByTimeAsync(2500);
 
     await screen.findByText(/Im Thylakoid/);

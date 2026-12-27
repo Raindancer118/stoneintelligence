@@ -3,7 +3,7 @@
   import Skeleton from "./Skeleton.svelte";
   import { api, ApiError, type Device, type PluginPolicy } from "../api";
   import { explainAccessError } from "../accessPlan";
-  import { deviceStatusText, deviceTone, formatAllowedLines, parseAllowedLines } from "../devicesText";
+  import { deviceStatusText, deviceTone, formatAllowedLines, parseAllowedLines, platformName } from "../devicesText";
   import { formatDate } from "../historyText";
 
   // Plugin-Richtlinie und Geräte (ADR 0019) – dieselben Funktionen wie in Obsidian (Vault-Verwaltung → Geräte und Plugins).
@@ -87,7 +87,7 @@
             <tr>
               <td class="label">{device.name}<span class="hint device-person">{device.person}</span></td>
               <td><span class={`device-state is-${deviceTone(device)}`}>{deviceStatusText(device)}</span>
-                <span class="hint device-meta">{device.platform} · Obsidian {device.obsidianVersion} · zuletzt {formatDate(device.lastSeen)}</span></td>
+                <span class="hint device-meta">Obsidian {device.obsidianVersion} auf {platformName(device.platform)}, zuletzt {formatDate(device.lastSeen)}</span></td>
               <td class="actions">
                 {#if device.revoked || device.wipePending}
                   <button class="link" disabled={busy} onclick={() => reinstate(device)}>Wieder zulassen</button>

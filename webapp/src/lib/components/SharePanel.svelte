@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icon from "./Icon.svelte";
+  import PersonMark from "./PersonMark.svelte";
   import Skeleton from "./Skeleton.svelte";
   import { onMount } from "svelte";
   import { api, ApiError, type AccessReport, type Group, type ScopeType, type Vault } from "../api";
@@ -54,11 +56,12 @@
   }
 </script>
 
+<svelte:window onkeydown={e => { if (e.key === "Escape") onClose(); }} />
 <section class="share-panel" aria-label="Freigabe">
-  <header><h3>Freigabe: {title}</h3><button class="quiet" onclick={onClose}>Schließen</button></header>
+  <header><h3>Freigabe: {title}</h3><button class="icon-button" aria-label="Schließen" onclick={onClose}><Icon name="close" size={18} /></button></header>
   {#if !report && !error}<Skeleton kind="list" rows={3} label="Wird geladen…" />{/if}
   {#if report}
-    <p class="mine">Deine Rechte hier: <strong>{permissionsLabel(report.mine.permissions)}</strong> · {describeSource(report.mine.source)}</p>
+    <p class="mine">Deine Rechte hier: <strong>{permissionsLabel(report.mine.permissions)}</strong>, {describeSource(report.mine.source)}</p>
     {#if !mayManage}<p class="hint">Freigaben ändern kann, wer diese Stelle verwaltet.</p>
     {:else}
       <h4>Wer hat Zugriff</h4>
@@ -66,7 +69,7 @@
         {#each report.members as member (member.subject)}
           {@const own = report.grants.find(g => g.scopeType === "USER" && g.subject === member.subject)}
           <li>
-            <div><span class="name">{member.subject}</span><span class="detail">{permissionsLabel(member.permissions)} · {describeSource(member.source)}{member.groups.length ? ` · ${member.groups.join(", ")}` : ""}</span></div>
+            <div><span class="name"><PersonMark actor={member.subject} />{member.subject}</span><span class="detail">{permissionsLabel(member.permissions)}, {describeSource(member.source)}{member.groups.length ? `, in ${member.groups.join(", ")}` : ""}</span></div>
             <select aria-label={`Rechte für ${member.subject}`} disabled={busy} value="" onchange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v) void put("USER", member.subject, v as PresetId, member.subject); }}>
               <option value="">{own ? (presetOf(own.permissions) === "custom" ? `Eigene Auswahl: ${permissionsLabel(own.permissions)}` : `Hier: ${PRESETS.find(p => p.id === presetOf(own.permissions))?.label}`) : "Ändern…"}</option>
               {#each PRESETS as preset}<option value={preset.id}>{preset.label}</option>{/each}
@@ -81,7 +84,7 @@
       {/if}
       {#if report.inherited.length}
         <h4>Von weiter oben</h4>
-        <ul class="rows">{#each report.inherited as grant (grant.id)}<li><div><span class="name">{describeScope(grant)}</span><span class="detail">{permissionsLabel(grant.permissions)} · {describeSource(grant)}</span></div></li>{/each}</ul>
+        <ul class="rows">{#each report.inherited as grant (grant.id)}<li><div><span class="name">{describeScope(grant)}</span><span class="detail">{permissionsLabel(grant.permissions)}, {describeSource(grant)}</span></div></li>{/each}</ul>
       {/if}
       <form class="add" onsubmit={e => { e.preventDefault(); addChosen(); }}>
         <label>Für<select bind:value={addWho} disabled={busy}><option value="EVERYONE:">Alle Mitglieder</option>{#each groups as group}<option value={`GROUP:${group.id}`}>Gruppe „{group.name}“</option>{/each}</select></label>

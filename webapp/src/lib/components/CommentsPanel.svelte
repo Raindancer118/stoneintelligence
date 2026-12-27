@@ -1,6 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Skeleton from "./Skeleton.svelte";
+  import Icon from "./Icon.svelte";
+  import PersonMark from "./PersonMark.svelte";
+  import { shortWhen } from "../when";
   import CommentComposer from "./CommentComposer.svelte";
   import { api, type CommentThreadView, type Note } from "../api";
   import { type CommentAnchor, placeAnchors } from "../commentAnchor";
@@ -59,8 +62,8 @@
 <aside class="comments" aria-label="Kommentare">
   <header class="comments-head">
     <h3>Kommentare</h3>
-    <label class="comments-filter"><input type="checkbox" bind:checked={showResolved} />Gelöste zeigen{resolved.length ? ` (${resolved.length})` : ""}</label>
-    <button class="quiet" onclick={onClose}>Schließen</button>
+    {#if resolved.length || showResolved}<label class="comments-filter"><input type="checkbox" bind:checked={showResolved} />Gelöste zeigen{resolved.length ? ` (${resolved.length})` : ""}</label>{/if}
+    <button class="icon-button" aria-label="Schließen" onclick={onClose}><Icon name="close" size={18} /></button>
   </header>
   {#if error || problem}<p class="feedback error" role="alert">{problem || error}</p>{/if}
   <section class="comment-new" aria-label="Neuer Kommentar">
@@ -84,14 +87,14 @@
             {/if}
             {#each thread.comments as comment (comment.id)}
               <div class="comment">
-                <div class="comment-meta"><strong>{comment.authorName}</strong><time datetime={comment.createdAt}>{time(comment.createdAt)}</time>{#if comment.editedAt}<span>bearbeitet</span>{/if}</div>
+                <div class="comment-meta"><PersonMark actor={comment.author} /><strong>{comment.authorName}</strong><time datetime={comment.createdAt} title={time(comment.createdAt)}>{shortWhen(comment.createdAt)}</time>{#if comment.editedAt}<span>bearbeitet</span>{/if}</div>
                 {#if editing === comment.id}
                   <CommentComposer label="Kommentar bearbeiten" initial={comment.body} {members} busy={busy === comment.id} submitLabel="Speichern" onSubmit={body => edit(comment.id, body)} onCancel={() => editing = null} />
                 {:else}
                   <p class="comment-body">{#each segments(comment.body) as part}{#if part.kind === "mention"}<span class="mention">@{part.name}</span>{:else}{part.text}{/if}{/each}</p>
                   <div class="comment-actions">
-                    {#if comment.mine}<button class="quiet" onclick={() => editing = comment.id}>Bearbeiten</button>{/if}
-                    {#if comment.mine || canManage}<button class="quiet" disabled={busy === comment.id} onclick={() => remove(thread, comment.id)}>Löschen</button>{/if}
+                    {#if comment.mine}<button class="link" onclick={() => editing = comment.id}>Bearbeiten</button>{/if}
+                    {#if comment.mine || canManage}<button class="link" disabled={busy === comment.id} onclick={() => remove(thread, comment.id)}>Löschen</button>{/if}
                   </div>
                 {/if}
               </div>
@@ -101,8 +104,8 @@
               <CommentComposer label="Antwort" {members} busy={busy === thread.id} submitLabel="Antworten" onSubmit={body => reply(thread.id, body)} onCancel={() => replyingTo = null} />
             {:else}
               <div class="thread-actions">
-                <button class="secondary" onclick={() => replyingTo = thread.id}>Antworten</button>
-                <button class="quiet" disabled={busy === thread.id} onclick={() => toggle(thread)}>{thread.resolved ? "Wieder öffnen" : "Als gelöst markieren"}</button>
+                <button class="link" onclick={() => replyingTo = thread.id}>Antworten</button>
+                <button class="link" disabled={busy === thread.id} onclick={() => toggle(thread)}>{thread.resolved ? "Wieder öffnen" : "Als gelöst markieren"}</button>
               </div>
             {/if}
           </article>

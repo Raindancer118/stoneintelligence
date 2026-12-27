@@ -1,63 +1,60 @@
-# StoneIntelligence webapp — Design
+# StoneIntelligence – Design
 
-Stand 24.11.2026. Toms Hausstil: ruhig wie Banking, monochrom, Tinte als Aktion, Haarlinien statt
-Schatten. Löst die Fassung vom 27.09. (Cremepapier, Schiefer-Leiste, Georgia, Federn) ab.
+Stand 27.12.2026. Gilt für Webapp und Obsidian-Plugin. Löst die monochrome Fassung vom 24.11. ab.
+
+## Idee
+
+**Ein Vault ist ein Stein.** Er ist ganz, wenn alle denselben Stand haben, und gespalten, sobald etwas
+fehlt: offline, abgemeldet, Konflikt. Beim Abgleichen schließt sich der Spalt mit dem Fortschritt.
+Der Verlauf einer Notiz ist ihr **Bohrkern**: eine Schicht je Version, neueste oben, dicker bei mehr
+Änderungen. Jede Person zeichnet ihre Schichten in eigener Farbe und eigener Gesteinssignatur.
+
+Das ersetzt: grüne Punkte, Häkchen-Badges, Sync-Spinner, Emoji-Kennzeichen, Karten in Karten, Pillen,
+Versal-Labels. Wer davon etwas einbauen will, fragt zuerst, ob Stein oder Schicht es schon sagt.
+
+- `src/lib/stone.ts` rechnet beides aus (Stein aus der Vault-ID, Schnittkurve aus dem Logo, Schichten).
+  Quelle ist `plugin/src/sync/stone.ts`, ein Test prüft die Kopie.
+- Zwölf Steine in `public/stones/` (`<id>.webp` groß, `<id>-s.webp` klein), Fotos von
+  [ambientCG](https://ambientcg.com), CC0: Onyx 003, 006, 009, 010, 011, 013, 014, Travertine 004, 006,
+  010, 011, Marble 023. `door-left/right.webp` sind aus Onyx 006 geschnitten.
+- Gesteinssignaturen: `src/rocks.css`, derselbe Block steht in `plugin/styles.css` (Test prüft das).
+  Das Kreuzmuster gehört der KI.
 
 ## Farbe
 
-Tokens in `src/app.css` (`:root` hell, `:root[data-theme="dark"]` dunkel). Neutrale ohne Farbstich.
+Tokens in `src/app.css`, hell und dunkel, Neutrale ohne Farbstich. Primäraktion ist Tinte (`--ink`).
+`--stone` ist der Akzent des gewählten Vaults: aktiver Reiter, Links in Notizen, Fundstellen,
+Fortschritt. Sonst kommt Farbe nur von Menschen. `--success/--warning/--danger` tragen nur Bedeutung.
+Text mindestens 4,5:1, Feldrahmen mindestens 3:1.
 
-| Token | Hell | Dunkel | Wofür |
-|---|---|---|---|
-| `--canvas` / `--surface` / `--surface-2` | `#fafafa` / `#fff` / `#f0f0f0` | `#161616` / `#202020` / `#2a2a2a` | Seite, Karten, Flächen und Skeletons |
-| `--line` / `--line-strong` / `--field-line` | `#e1e1e1` / `#c5c5c5` / `#8c8c8c` | `#393939` / `#545454` / `#6e6e6e` | Haarlinien, Buttons, Feldrahmen (3:1) |
-| `--text-1/2/3` | `#161616` / `#4d4d4d` / `#6c6c6c` | `#f2f2f2` / `#b7b7b7` / `#898989` | Text |
-| `--tinte` | `#181b1f` | `#c3c7ce` | Primäraktion, Auswahlbalken, Fokus |
-| `--live` | `#2e9e52` | `#4cb86a` | Nur Lebendiges (laufende KI-Jobs), nie Textfarbe |
-| `--success/--warning/--danger` | | | Bedeutung, mit `-soft`-Hintergrund |
+## Schrift und Form
 
-Alte Namen (`--ink`, `--slate`, `--bg` …) sind Aliase. Hell/Dunkel: Schalter in der Kopfzeile
-(`ThemeToggle`, gespeichert unter `stone.theme`), sonst Systemeinstellung.
-
-## Typo, Form, Tiefe
-
-- Plus Jakarta Sans 400–600, JetBrains Mono für Pfade, Code, Tastenkürzel. Satzschreibung, keine Versalien.
-- Notizpfade stehen überall in Mono – das eine wiederkehrende Detail.
-- Radien 4–8, Buttons 40 hoch. Karten: Haarlinie, kein Schatten. Schatten nur auf Menüs und Dialogen.
-- Linien 0,5 px auf 2x-Schirmen (`--hairline`), sonst 1 px.
+- Geologica (variabel). Überschriften und Namen 600 mit Achse `SHRP` 100, dadurch wirken die Buchstaben
+  gehauen. Fließtext 380 ohne Schärfe. JetBrains Mono nur für Code.
+- Satzschreibung, keine Kursive, `tabular-nums`. Keine Ketten mit „·“, stattdessen Komma oder Satz.
+- Radius 3 an Bedienelementen, 0 an Flächen. Schatten nur an dem, was über der Seite liegt.
+- Icons: Lucide, Strich 2, in `Icon.svelte`.
 
 ## Aufbau
 
-- **Leiste (252 px):** Vaults, darunter die Bereiche **Notizen · Dokumente & KI · Mitglieder & Rechte ·
-  Einstellungen · Obsidian verbinden**. Verwaltung nur mit MANAGE; die App fragt die Rechte selbst ab.
-  Aktiver Eintrag = Balken links, keine Füllung. Einklappen über das Icon neben dem Logo.
-- **Kopfzeile:** „Vault / Bereich“, Schnellsprung (Strg/⌘+K), Hell/Dunkel.
-- **Notizen:** keine Seitenüberschrift. Liste links (Suche + Neue Notiz oben, Sortierung und
-  Aktualisieren klein darunter, Freigabe des Ordners am Ende). Rechts **eine** Leiste je Notiz: Pfad und
-  Titel, Lesen/Bearbeiten, Speichern (nur beim Bearbeiten), Freigeben, „Mehr“ (ähnliche Notizen,
-  Versionen, Umbenennen, Herunterladen, Neu laden, Löschen).
-- **Ohne geöffnete Notiz:** Checkliste „Vault einrichten“ (erste Notiz, Leute einladen, Obsidian
-  verbinden), bis alles erledigt oder ausgeblendet ist (`setupSteps.ts`). Den Obsidian-Schritt zählt der
-  geöffnete Verbinden-Link – ob ein Gerät verbunden ist, sieht der Server nicht.
-- **Unter einem Bereich oder Reiter keine zweite Überschrift mit demselben Namen.**
+- **Links die Steine** (72 px): alle Vaults untereinander, der offene wächst. Auf dem Handy ein Streifen oben.
+- **Kopfzeile:** Vault-Name mit Menü, Bereiche als Reiter, Suche (Strg/⌘+K), Hinweise, Hell/Dunkel, Konto.
+  Unter 1080 px wandern die Bereiche hinter den Burger.
+- **Notizen:** Liste, Text, Bohrkern. Kommentare treten an die Stelle des Bohrkerns. Der Bohrkern lädt
+  erst ab 1180 px, darunter liegt er unter „Versionen und Verlauf“. Ohne offene Notiz: „Zuletzt geändert“.
+- **Anmeldung und Einladung** liegen im Spalt eines aufgeschnittenen Steins. Beim Anmelden schließt er sich.
+- `App.svelte` setzt die Höhe, die Spalten scrollen einzeln; unter 760 px scrollt die Seite.
 
-## Laden
+## Laden und Bewegung
 
-Skeletons in der Form des Inhalts (`Skeleton.svelte`: tree, document, list, panel, notes), Fläche 2,
-Pulsieren 1,6 s. Erst nach 300 ms; wo ein Ladezustand Inhalt ersetzt, hält `LoadingGate` sie mindestens
-400 ms (`gated`). Screenreader hören den Ladetext, die Formen sind `aria-hidden`. Keine Spinner für Inhalte.
-
-## Bewegung
-
-Nur ease-out (`--ease-out`), Dauern als Tokens (`--dur-press` 120 … `--dur-drawer` 400). Drücken
-`scale(.97)`. Keine Federn, kein Glanz, kein Atmen, keine Parallaxe; Dauerbewegung nur bei Skeletons.
-View Transitions aus `src/lib/motion.ts` bleiben (Bereich, Notiz, Reiter). `prefers-reduced-motion`
-schaltet alles ab.
+Skeletons in der Form des Inhalts nach 300 ms (`LoadingGate` hält sie mindestens 400 ms), ohne Pulsieren.
+Nur ease-out, Dauern als Tokens. Kein Schweben, keine Parallaxe. `prefers-reduced-motion` schaltet alles
+bis auf kurzes Einblenden ab. Bereichs- und Notizwechsel blenden über (`src/lib/motion.ts`).
 
 ## Technik
 
-- **Ein Stylesheet:** alles in `src/app.css`, keine `<style>`-Blöcke. Ausnahme: datengetriebene
-  Custom Properties im Markup (`--depth` im Baum).
-- `accessPlan.ts`, `historyText.ts`, `versionText.ts` sind exakte Kopien aus `plugin/src/sync/`
-  (Test prüft das) – Änderungen immer im Plugin machen.
-- Sichtbarer Fokus (2 px Tinte), Feldrahmen mit 3:1 Kontrast.
+- Ein Stylesheet (`src/app.css` + `rocks.css`), keine `<style>`-Blöcke. Ausnahme im Markup: Werte aus
+  Daten (`--depth`, `--rock`, `clip-path` der Schichten).
+- `accessPlan.ts`, `historyText.ts`, `versionText.ts`, `askStatus.ts`, `stone.ts` sind exakte Kopien aus
+  `plugin/src/sync/`. Änderungen immer dort machen.
+- E2E ohne heruntergeladenes Playwright-Chromium: `PW_CHANNEL=chrome npx playwright test`.

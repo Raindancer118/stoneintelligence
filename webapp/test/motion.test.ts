@@ -22,13 +22,12 @@ describe("view transitions", () => {
     expect(start).toHaveBeenCalledOnce();
     expect(update).toHaveBeenCalledOnce();
   });
-  it("names the kind of change, so area and note switches can move differently", async () => {
+  it("treats an aborted transition as done, the change is applied anyway", async () => {
     motion(false);
-    const start = vi.fn((options: { update: () => Promise<void>; types: string[] }) => { void options.update(); return { finished: Promise.resolve() }; });
-    Object.assign(document, { startViewTransition: start });
+    const aborted = () => Promise.reject(new Error("Viewport size changed"));
+    Object.assign(document, { startViewTransition: (update: () => Promise<void>) => { void update(); return { ready: aborted(), finished: aborted() }; } });
     const update = vi.fn();
-    await withTransition(update, "note");
-    expect(start.mock.calls[0][0].types).toEqual(["note"]);
+    await withTransition(update); // Vitest meldet jede unbehandelte Ablehnung als Fehler.
     expect(update).toHaveBeenCalledOnce();
   });
   it("skips the animation when the user prefers reduced motion", async () => {

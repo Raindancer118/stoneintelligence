@@ -12,8 +12,10 @@
   import { withTransition } from "../motion";
   import SetupChecklist from "./SetupChecklist.svelte";
   import Excerpt from "./Excerpt.svelte";
+  import RecentNotes from "./RecentNotes.svelte";
+  import type { RecentNote } from "../recentNotes";
   import { setupDismissed, setupSteps } from "../setupSteps";
-  let { vault, onDirtyChange, onPermissions = () => {}, requestedNote = null, onNavigate = () => {} }: { vault: Vault; onDirtyChange: (dirty: boolean) => void; onPermissions?: (permissions: string[]) => void; requestedNote?: Note | null; onNavigate?: (area: "manage" | "obsidian") => void } = $props();
+  let { vault, onDirtyChange, onPermissions = () => {}, requestedNote = null, collapsed = false, onToggleList = () => {}, onNavigate = () => {} }: { vault: Vault; onDirtyChange: (dirty: boolean) => void; onPermissions?: (permissions: string[]) => void; requestedNote?: Note | null; collapsed?: boolean; onToggleList?: () => void; onNavigate?: (area: "manage" | "obsidian") => void } = $props();
   let lastRequest: Note | null = null;
   $effect(() => { if (requestedNote && requestedNote !== lastRequest) { lastRequest = requestedNote; select(requestedNote); } });
   /** Eine geladene Ebene des Baums: Unterordner und die Einträge direkt darin (ADR 0013). */
@@ -79,7 +81,8 @@
 
   function setDirty(value: boolean) { dirty = value; onDirtyChange(value || creating); }
   function mayLeave() { return !dirty || window.confirm("Ungespeicherte Änderungen verwerfen? Du kannst die Notiz vorher speichern oder als Markdown exportieren."); }
-  function select(note: Note | null) { if (selected?.id === note?.id || !mayLeave()) return; void withTransition(() => { selected = note; sharing = null; similar = null; setDirty(false); }, "note"); }
+  function select(note: Note | null) { if (selected?.id === note?.id || !mayLeave()) return; void withTransition(() => { selected = note; sharing = null; similar = null; setDirty(false); }); }
+  function shareSelected() { if (selected) sharing = { kind: "entry", noteId: selected.id, path: selected.path }; }
   async function showSimilar() {
     if (!selected || similarLoading) return;
     if (similar) { similar = null; return; }
@@ -93,6 +96,12 @@
     const related = similar?.find(n => n.path === path);
     if (found) select(found);
     else if (related) select({ id: related.noteId, vaultId: vault.id, path: related.path, noteLevel: 1, createdBy: "", createdAt: new Date().toISOString() });
+  }
+
+  function openRecent(note: RecentNote) {
+    select(notes.find(n => n.id === note.noteId) ?? { id: note.noteId, vaultId: vault.id, path: note.path, noteLevel: 1, createdBy: "", createdAt: note.at,
+      kind: /\.canvas$/i.test(note.path) ? "CANVAS" : /\.md$/i.test(note.path) ? "NOTE" : "FILE" });
+    void reveal(note.path);
   }
 
   /** Lädt die oberste Ebene neu und die geöffneten Ordner mit - nie den ganzen Vault. */
@@ -166,7 +175,8 @@
 
 
 {#snippet row(note: Note, depth: number)}
-  <button class="note-row" style={`--depth:${depth}`} class:active={selected?.id === note.id} aria-current={selected?.id === note.id ? "true" : undefined} onclick={() => select(note)}><Icon name="notes" size={17} /><span class="note-row-text"><span class="note-name">{note.kind === "FILE" || note.kind === "CANVAS" ? note.path.split("/").pop() : note.path.split("/").pop()?.replace(/\.md$/i, "")}</span>{#if note.kind === "FILE" || note.kind === "CANVAS"}<span class="file-kind">{fileKindLabel(note.path)}</span>{/if}<span class="note-path">{note.path.includes("/") ? note.path.slice(0, note.path.lastIndexOf("/")) : "Ohne Ordner"}</span>{#if note.noteLevel === 101}<span class="locked">Verschlüsselt</span>{/if}{#if search.trim() && excerpts[note.id]}<span class="note-excerpt"><Excerpt text={excerpts[note.id]} /></span>{/if}</span></button>
+  {@const isFile = note.kind === "FILE" || note.kind === "CANVAS"}
+  <button class="note-row" style={`--depth:${depth}`} class:active={selected?.id === note.id} aria-current={selected?.id === note.id ? "true" : undefined} title={note.path} onclick={() => select(note)}><span class="note-row-text"><span class="note-name">{isFile ? note.path.split("/").pop() : note.path.split("/").pop()?.replace(/\.md$/i, "")}</span>{#if search.trim() && note.path.includes("/")}<span class="note-path">{note.path.slice(0, note.path.lastIndexOf("/"))}</span>{/if}{#if search.trim() && excerpts[note.id]}<span class="note-excerpt"><Excerpt text={excerpts[note.id]} /></span>{/if}</span>{#if isFile}<span class="file-kind">{fileKindLabel(note.path)}</span>{/if}{#if note.noteLevel === 101}<span class="file-kind">Verschlüsselt</span>{/if}</button>
 {/snippet}
 
 {#snippet tree(path: string, depth: number)}
@@ -174,38 +184,45 @@
   {#if level}
     {#each level.folders as child (child.path)}
       <div class="folder-branch">
-        <button class="folder-toggle" style={`--depth:${depth}`} aria-label={`Ordner ${child.path}`} aria-expanded={open.includes(child.path)} onclick={() => toggleFolder(child.path)}><span class="chevron" aria-hidden="true">›</span><Icon name="folder" size={17} /><span>{child.path.split("/").pop()}</span></button>
-        {#if open.includes(child.path)}{@render tree(child.path, depth + 1)}{/if}
+        <button class="folder-toggle" style={`--depth:${depth}`} aria-label={`Ordner ${child.path}`} aria-expanded={open.includes(child.path)} onclick={() => toggleFolder(child.path)}><span class="chevron"><Icon name="chevron" size={14} /></span><span class="note-name">{child.path.split("/").pop()}</span></button>
+        {#if open.includes(child.path)}<div class="folder-children" style={`--depth:${depth}`}>{@render tree(child.path, depth + 1)}</div>{/if}
       </div>
     {/each}
     {#each sorted(level.entries) as note (note.id)}{@render row(note, depth)}{/each}
-    {#if level.cursor}<button class="quiet load-more" style={`--depth:${depth}`} disabled={level.loading} onclick={() => loadLevel(path, true)}>Weitere laden</button>{/if}
+    {#if level.cursor}<button class="link load-more" style={`--depth:${depth}`} disabled={level.loading} onclick={() => loadLevel(path, true)}>Weitere laden</button>{/if}
     {#if level.loading}<div style={`--depth:${depth}`} class="tree-skeleton"><Skeleton kind="tree" rows={depth === 0 && !level.folders.length && !level.entries.length ? 5 : 2} label="Notizen werden geladen…" /></div>{/if}
   {/if}
 {/snippet}
 
-{#if error}<div class="feedback error" role="alert"><p>{error}</p><button class="secondary" disabled={loading} onclick={() => load()}>Erneut versuchen</button></div>{/if}
-{#if showCreate}<form class="create-form" onsubmit={e => { e.preventDefault(); void create(); }}><div><label for="create-path">Titel oder Pfad der neuen Notiz</label><input id="create-path" bind:value={newPath} placeholder="Projekte/Ideen.md" required disabled={creating} /><p class="hint">Mit / kannst du die Notiz in einem Ordner ablegen.</p></div><button class="primary" disabled={creating}>{creating ? "Wird angelegt…" : "Notiz anlegen"}</button><button type="button" class="quiet" disabled={creating} onclick={() => showCreate = false}>Abbrechen</button></form>{/if}
 <div class="notes-layout" class:has-selection={selected !== null}>
   <section class="note-index" aria-label="Notizliste">
     <div class="index-head">
-      <label class="sr-only" for="note-search">Notizen finden</label><input id="note-search" type="search" bind:value={search} placeholder="Suchen" />
-      {#if permissions.includes("CREATE")}<button class="primary" aria-expanded={showCreate} onclick={() => showCreate = !showCreate}>Neue Notiz</button>{/if}
+      <span class="search-field"><Icon name="search" size={16} /><label class="sr-only" for="note-search">Notizen finden</label><input id="note-search" type="search" bind:value={search} placeholder="Notizen finden" /></span>
+      {#if permissions.includes("CREATE")}<button class="icon-button" aria-label="Neue Notiz" title="Neue Notiz" aria-expanded={showCreate} onclick={() => showCreate = !showCreate}><Icon name="plus" /></button>{/if}
     </div>
-    <div class="index-tools"><label class="inline-select"><span class="sr-only">Sortierung</span><select bind:value={sort} aria-label="Sortierung"><option value="path">Name A–Z</option><option value="recent">Neueste zuerst</option></select></label><button class="quiet" disabled={loading || creating} onclick={() => load()}>Aktualisieren</button></div>
+    {#if showCreate}<form class="create-form" onsubmit={e => { e.preventDefault(); void create(); }}><label for="create-path">Titel oder Pfad der neuen Notiz</label><!-- svelte-ignore a11y_autofocus --><input id="create-path" autofocus bind:value={newPath} placeholder={folder ? `${folder}/Titel` : "Projekte/Ideen"} required disabled={creating} /><div><button class="primary" disabled={creating}>{creating ? "Wird angelegt…" : "Notiz anlegen"}</button><button type="button" class="quiet" disabled={creating} onclick={() => showCreate = false}>Abbrechen</button></div></form>{/if}
     <div class="note-rows" aria-busy={loading}>
       {#if search.trim()}{#each visible as note (note.id)}{@render row(note, 0)}{/each}{:else}{@render tree("", 0)}{/if}
       {#if search.trim() && !visible.length && !searching}<p class="list-empty" role="status">Keine passenden Notizen.</p>{/if}
       {#if !search.trim() && !loading && levels[""] && !levels[""].folders.length && !levels[""].entries.length}<p class="list-empty">Noch keine Notizen vorhanden.</p>{/if}
-      {#if search.trim() && truncated && !searching}<p class="hint">Weitere Treffer vorhanden. Gib mehr vom Titel oder Pfad ein.</p>{/if}
+      {#if search.trim() && truncated && !searching}<p class="list-empty">Weitere Treffer vorhanden. Gib mehr vom Titel oder Pfad ein.</p>{/if}
       {#if searching}<Skeleton kind="tree" rows={3} label="Suche läuft…" />{/if}
     </div>
-    <div class="index-foot"><button class="quiet" onclick={() => sharing = { kind: "folder", path: folder }}>{folder ? `„${folder.split("/").pop()}“ freigeben` : "Vault freigeben"}</button></div>
+    <div class="index-foot">
+      <button class="index-share" onclick={() => sharing = { kind: "folder", path: folder }}><Icon name="share" size={16} /><span>{folder ? "Ordner freigeben" : "Vault freigeben"}</span></button>
+      <select bind:value={sort} aria-label="Sortierung"><option value="path">A–Z</option><option value="recent">Neueste</option></select>
+      <button class="icon-button" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading || creating} onclick={() => load()}><Icon name="refresh" size={16} /></button>
+    </div>
   </section>
   <section class="note-content" aria-label="Ausgewählte Notiz">
+    <button class="icon-button list-toggle" aria-label={collapsed ? "Navigation ausklappen" : "Navigation einklappen"} title={collapsed ? "Notizliste zeigen" : "Notizliste ausblenden"} aria-expanded={!collapsed} onclick={onToggleList}><Icon name="panel" size={18} /></button>
+    {#if error}<div class="feedback error" role="alert"><p>{error}</p><button class="secondary" disabled={loading} onclick={() => load()}>Erneut versuchen</button></div>{/if}
     {#if sharing}{#key JSON.stringify(sharing)}<SharePanel {vault} target={sharing} onClose={() => sharing = null} />{/key}{/if}
-    {#if selected}<div class="note-actions"><button class="quiet back-to-list" onclick={() => select(null)}>Zur Notizliste</button>{#if selected.kind === "FILE" || selected.kind === "CANVAS"}<button class="secondary" onclick={() => sharing = selected ? { kind: "entry", noteId: selected.id, path: selected.path } : null}>Freigeben</button>{/if}</div>
-    {#if similar}<section class="similar" aria-label="Ähnliche Notizen">{#if similar.length}<ul>{#each similar as other (other.noteId)}<li><button class="link" onclick={() => openSimilar(other.path)}>{other.path.split("/").pop()?.replace(/\.md$/i, "")}</button><span class="hint">{Math.round(other.similarity * 100)} % ähnlich{other.heading ? ` · „${other.heading}“` : ""}</span></li>{/each}</ul>{:else}<p class="hint">Noch nichts gefunden. Ähnlichkeiten entstehen beim Verlinken (KI → Verlinkung).</p>{/if}</section>{/if}{#key selected.id}{#if selected.kind === "FILE"}<FileViewer note={selected} {permissions} onChanged={changed} onDeleted={deleted} />{:else if selected.kind === "CANVAS"}<CanvasNotice note={selected} />{:else}<NoteEditor note={selected} {permissions} onChanged={changed} onDeleted={deleted} onDirtyChange={setDirty} onShare={() => sharing = selected ? { kind: "entry", noteId: selected.id, path: selected.path } : null} onSimilar={showSimilar} />{/if}{/key}
-    {:else if showChecklist}<div class="welcome-document"><SetupChecklist vaultId={vault.id} {steps} onStep={setupStep} onDismiss={() => checklistHidden = true} /></div>{:else}<div class="welcome-document"><div class="placeholder-lines" aria-hidden="true"><i></i><i></i><i></i></div><h3>Keine Notiz geöffnet</h3><p>Wähle links eine Notiz, um sie zu lesen{permissions.includes("WRITE") ? " und zu bearbeiten" : ""}. Was du hier speicherst, erscheint sofort in Obsidian bei allen, die den Vault verbunden haben.</p></div>{/if}
+    {#if selected}
+      <button class="link back-to-list" onclick={() => select(null)}><Icon name="back" size={18} />Zur Notizliste</button>
+      {#if similar}<section class="similar" aria-label="Ähnliche Notizen"><h3>Ähnliche Notizen</h3>{#if similar.length}<ul>{#each similar as other (other.noteId)}<li><button class="link" onclick={() => openSimilar(other.path)}>{other.path.split("/").pop()?.replace(/\.md$/i, "")}</button><span class="hint">{Math.round(other.similarity * 100)} % ähnlich{other.heading ? `, „${other.heading}“` : ""}</span></li>{/each}</ul>{:else}<p class="hint">Noch nichts gefunden. Ähnlichkeiten entstehen beim Verlinken unter „Dokumente & KI“.</p>{/if}</section>{/if}
+      {#key selected.id}{#if selected.kind === "FILE"}<FileViewer note={selected} {permissions} onChanged={changed} onDeleted={deleted} onShare={shareSelected} />{:else if selected.kind === "CANVAS"}<CanvasNotice note={selected} onShare={shareSelected} />{:else}<NoteEditor note={selected} {permissions} onChanged={changed} onDeleted={deleted} onDirtyChange={setDirty} onShare={shareSelected} onSimilar={showSimilar} />{/if}{/key}
+    {:else if showChecklist}<SetupChecklist vaultId={vault.id} {steps} onStep={setupStep} onDismiss={() => checklistHidden = true} />
+    {:else if complete}<RecentNotes {vault} onOpen={openRecent} />{/if}
   </section>
 </div>

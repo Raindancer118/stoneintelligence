@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icon from "./Icon.svelte";
+  import { shortWhen } from "../when";
   import Skeleton from "./Skeleton.svelte";
   import { onDestroy, onMount } from "svelte";
   import {
@@ -73,7 +75,7 @@
         : `${number(p.credits.remaining, 2)} $ Guthaben`) : null,
     ].filter(Boolean);
     if (p.keys > 1) parts.push(`${p.usableKeys} von ${p.keys} Schlüsseln frei`);
-    return parts.length ? parts.join(" · ") : "verfügbar – genaue Mengen meldet der Anbieter mit der nächsten Antwort";
+    return parts.length ? parts.join(", ") : "verfügbar – genaue Mengen meldet der Anbieter mit der nächsten Antwort";
   }
 
   async function loadCapacity(id: string) {
@@ -94,12 +96,12 @@
   function jobDetail(job: AiJob): string | null {
     if (job.status === "RUNNING") {
       const parts = [job.progress, job.percent !== null ? `${job.percent} %` : null].filter(Boolean);
-      return parts.length ? parts.join(" · ") : null;
+      return parts.length ? parts.join(", ") : null;
     }
     if (job.status === "FAILED") return job.error;
     if (job.status === "SUCCEEDED") return job.progress;
     if (job.status === "PENDING" && job.waitingForCapacity) {
-      return [job.error, job.availableAt ? `startet von selbst ab ${when(job.availableAt)}` : null].filter(Boolean).join(" · ");
+      return [job.error, job.availableAt ? `startet von selbst ab ${when(job.availableAt)}` : null].filter(Boolean).join(", ");
     }
     if (job.status === "PENDING" && job.error) return `Neuer Versuch folgt – ${job.error}`;
     return null;
@@ -236,16 +238,16 @@
 </script>
 
 <section class="ai">
-  <header class="intro">
-    <h2>Dokumente einlesen</h2>
-    <p>Lade Skripte, Artikel oder Mitschriften hoch. Eine KI liest sie und legt daraus verlinkte Notizen mit Quellenangabe an. Deine eigenen Notizen verändert sie nicht, und du kannst Änderungen später prüfen und rückgängig machen.</p>
-  </header>
 
   {#if error}<div class="feedback error" role="alert"><p>{error}</p><button class="secondary" onclick={load}>Erneut versuchen</button></div>{/if}
 
   {#if loading}
     <Skeleton kind="panel" label="KI-Bereich wird geladen…" />
   {:else}
+    <div class="ai-columns"><div class="ai-in">
+    <section class="block">
+    <h2>Dokumente einlesen</h2>
+    <p class="hint">Eine KI macht aus Skripten, Artikeln und Mitschriften verlinkte Notizen mit Quellenangabe. Deine eigenen Notizen ändert sie nicht.</p>
     {#if services.length === 0}
       <p class="feedback">Auf diesem Server ist noch keine KI eingerichtet. Sobald der Betrieb einen KI-Dienst anbindet, kannst du hier Dokumente einlesen lassen.</p>
     {:else if canUpload}
@@ -284,8 +286,8 @@
           </section>
           <p class="hint">Der Text der Dokumente wird an „{service.name}“ übertragen und verarbeitet. Die neuen Notizen bekommen das gewählte Level – „{service.name}“ darf {service.levels.length === 1 ? `nur Level ${service.levels[0]}` : `die Levels ${service.levels.join(", ")}`} verarbeiten.</p>
         {/if}
-        <label class="files">Dokumente
-          <input type="file" multiple accept=".pdf,.md,.markdown,.txt,application/pdf,text/markdown,text/plain"
+        <label class="files"><Icon name="plus" size={18} /><span class="files-label">Dokumente</span><span class="files-chosen" aria-hidden="true">{files.length ? files.map(f => f.name).join(", ") : "auswählen oder hierher ziehen"}</span>
+          <input aria-label="Dokumente" type="file" multiple accept=".pdf,.md,.markdown,.txt,application/pdf,text/markdown,text/plain"
             onchange={(event) => choose((event.currentTarget as HTMLInputElement).files)} />
         </label>
         <p class="hint">PDF, Markdown oder Text, bis 100 MB je Datei, höchstens {MAX_FILES} auf einmal.</p>
@@ -296,10 +298,11 @@
         {/if}
       </form>
     {/if}
-
-
+    </section>
+    <LinkingPanel {vault} {permissions} onStarted={() => void load()} />
+    </div><div class="ai-out">
     <section class="block">
-      <h3>Verarbeitung</h3>
+      <h2>Verarbeitung</h2>
       {#if jobs.length === 0}
         <p class="hint">Noch keine Dokumente eingelesen.</p>
       {:else}
@@ -308,11 +311,11 @@
             <li class="row">
               <div class="main">
                 <span class="name">{job.fileName}</span>
-                <span class="meta">{serviceName(job.service)} · Level {job.level} · {when(job.createdAt)}</span>
+                <span class="meta">{shortWhen(job.createdAt)}, {serviceName(job.service)}, Level {job.level}</span>
                 {#if job.status === "RUNNING" && job.percent !== null}<progress class="job-progress" value={job.percent} max="100" aria-label={`Fortschritt ${job.fileName}`}></progress>{/if}
                 {#if jobDetail(job)}<span class="detail" class:problem={job.status === "FAILED"}>{jobDetail(job)}</span>{/if}
               </div>
-              <span class="status status-{job.status.toLowerCase()}" class:status-capacity={job.waitingForCapacity && job.status === "PENDING"}>{job.waitingForCapacity && job.status === "PENDING" ? "Wartet auf Kontingent" : STATUS[job.status]}</span>
+              {#if job.status !== "SUCCEEDED"}<span class="status status-{job.status.toLowerCase()}" class:status-capacity={job.waitingForCapacity && job.status === "PENDING"}>{job.waitingForCapacity && job.status === "PENDING" ? "Wartet auf Kontingent" : STATUS[job.status]}</span>{/if}
               {#if (job.status === "PENDING" || job.status === "RUNNING") && canUpload}
                 <button class="quiet" aria-label={`${job.fileName} abbrechen`} onclick={() => cancel(job)}>Abbrechen</button>
               {/if}
@@ -323,7 +326,7 @@
     </section>
 
     <section class="block">
-      <h3>Änderungen der KI</h3>
+      <h2>Änderungen der KI</h2>
       {#if report}
         <div class="feedback" role="status">
           <p>{plural(report.result.reverted, "Änderung", "Änderungen")} rückgängig gemacht („{report.label}“).</p>
@@ -342,14 +345,14 @@
               <div class="line">
                 <div class="main">
                   <span class="name">{set.label}</span>
-                  <span class="meta">{set.agent.replace(/^ki:/, "")} · für {set.requestedBy} · {when(set.createdAt)}</span>
+                  <span class="meta">{shortWhen(set.createdAt)}, {set.agent.replace(/^ki:/, "")} für {set.requestedBy}</span>
                 </div>
                 {#if set.revertedAt}
                   <span class="status status-cancelled">Rückgängig gemacht</span>
                 {/if}
                 <button class="quiet" aria-expanded={openDetail === set.id} aria-label={`Änderungen aus ${set.label} anzeigen`} onclick={() => toggle(set)}>{openDetail === set.id ? "Ausblenden" : "Anzeigen"}</button>
                 {#if canRevert && !set.revertedAt}
-                  <button class="danger" disabled={reverting !== null} aria-label={`${set.label} rückgängig machen`} onclick={() => revert(set)}>{reverting === set.id ? "Wird rückgängig gemacht…" : "Rückgängig machen"}</button>
+                  <button class="quiet" disabled={reverting !== null} aria-label={`${set.label} rückgängig machen`} onclick={() => revert(set)}>{reverting === set.id ? "Wird rückgängig gemacht…" : "Rückgängig machen"}</button>
                 {/if}
               </div>
               {#if openDetail === set.id}
@@ -372,6 +375,6 @@
         </ul>
       {/if}
     </section>
-    <LinkingPanel {vault} {permissions} onStarted={() => void load()} />
+    </div></div>
   {/if}
 </section>

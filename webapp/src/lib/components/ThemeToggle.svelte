@@ -7,4 +7,4 @@
     storeTheme(theme);
   }
 </script>
-<button class="theme-toggle quiet" onclick={toggle} aria-label={theme === "dark" ? "Hell darstellen" : "Dunkel darstellen"} title={theme === "dark" ? "Hell" : "Dunkel"}><Icon name={theme === "dark" ? "sun" : "moon"} size={18} /></button>
+<button class="icon-button theme-toggle" onclick={toggle} aria-label={theme === "dark" ? "Hell darstellen" : "Dunkel darstellen"} title={theme === "dark" ? "Hell" : "Dunkel"}><Icon name={theme === "dark" ? "sun" : "moon"} size={18} /></button>
