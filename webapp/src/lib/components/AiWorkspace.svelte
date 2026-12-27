@@ -317,7 +317,7 @@
               </div>
               {#if job.status !== "SUCCEEDED"}<span class="status status-{job.status.toLowerCase()}" class:status-capacity={job.waitingForCapacity && job.status === "PENDING"}>{job.waitingForCapacity && job.status === "PENDING" ? "Wartet auf Kontingent" : STATUS[job.status]}</span>{/if}
               {#if (job.status === "PENDING" || job.status === "RUNNING") && canUpload}
-                <button class="quiet" aria-label={`${job.fileName} abbrechen`} onclick={() => cancel(job)}>Abbrechen</button>
+                <button class="link" aria-label={`${job.fileName} abbrechen`} onclick={() => cancel(job)}>Abbrechen</button>
               {/if}
             </li>
           {/each}
@@ -350,9 +350,9 @@
                 {#if set.revertedAt}
                   <span class="status status-cancelled">Rückgängig gemacht</span>
                 {/if}
-                <button class="quiet" aria-expanded={openDetail === set.id} aria-label={`Änderungen aus ${set.label} anzeigen`} onclick={() => toggle(set)}>{openDetail === set.id ? "Ausblenden" : "Anzeigen"}</button>
+                <button class="link" aria-expanded={openDetail === set.id} aria-label={`Änderungen aus ${set.label} anzeigen`} onclick={() => toggle(set)}>{openDetail === set.id ? "Ausblenden" : "Anzeigen"}</button>
                 {#if canRevert && !set.revertedAt}
-                  <button class="quiet" disabled={reverting !== null} aria-label={`${set.label} rückgängig machen`} onclick={() => revert(set)}>{reverting === set.id ? "Wird rückgängig gemacht…" : "Rückgängig machen"}</button>
+                  <button class="link" disabled={reverting !== null} aria-label={`${set.label} rückgängig machen`} onclick={() => revert(set)}>{reverting === set.id ? "Wird rückgängig gemacht…" : "Rückgängig machen"}</button>
                 {/if}
               </div>
               {#if openDetail === set.id}

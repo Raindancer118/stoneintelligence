@@ -98,6 +98,13 @@
   let sessionExpired = $state(false);
   /** Gespalten: der Browser kennt gerade nicht den Stand der anderen. */
   const split = $derived(!online || sessionExpired);
+  let stratumHint = $state<{ name: string; top: number } | null>(null);
+  /** Name neben dem Stein; der offene Vault steht schon in der Kopfzeile. */
+  function hint(vault: Vault, event: Event) {
+    if (vault.id === selected?.id) return;
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    stratumHint = { name: vault.name, top: box.top + box.height / 2 };
+  }
   const stone = $derived(selected ? stoneFor(selected.id) : null);
 
   function relogin() {
@@ -221,8 +228,9 @@
 {:else}
   <div class="shell" class:nav-collapsed={collapsed} class:in-notes={section === "notes" && !setupPage && selected !== null} style={stone ? `--stone-light:${stone.onLight};--stone-dark:${stone.onDark}` : undefined}>
     <aside class="strata" aria-label="Vaults">
-      {#each vaults as vault (vault.id)}<button class="stratum" class:active={vault.id === selected?.id} aria-label={vault.name} title={vault.name} aria-current={vault.id === selected?.id ? "true" : undefined} onclick={() => choose(vault)}><Stone vaultId={vault.id} large={vault.id === selected?.id} split={split && vault.id === selected?.id} /></button>{/each}
+      {#each vaults as vault (vault.id)}<button class="stratum" class:active={vault.id === selected?.id} aria-label={vault.name} onpointerenter={e => hint(vault, e)} onpointerleave={() => stratumHint = null} onfocus={e => hint(vault, e)} onblur={() => stratumHint = null} aria-current={vault.id === selected?.id ? "true" : undefined} onclick={() => choose(vault)}><Stone vaultId={vault.id} large={vault.id === selected?.id} split={split && vault.id === selected?.id} /></button>{/each}
     </aside>
+    {#if stratumHint}<span class="stratum-hint" style={`top:${stratumHint.top}px`} aria-hidden="true">{stratumHint.name}</span>{/if}
     <header class="app-header">
       <button class="icon-button mobile-toggle" aria-label={mobileOpen ? "Menü schließen" : "Menü öffnen"} aria-expanded={mobileOpen} onclick={() => mobileOpen = !mobileOpen}><Icon name={mobileOpen ? "close" : "menu"} /></button>
       <VaultMenu {vaults} {selected} bind:open={vaultMenu} onSelect={choose} onCreated={refreshVaults} canCreate={() => mayLeave()} />

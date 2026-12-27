@@ -22,8 +22,6 @@
   interface Level { folders: import("../api").FolderChild[]; entries: Note[]; cursor: string | null; loading: boolean }
   let levels = $state<Record<string, Level>>({});
   let open = $state<string[]>([]);
-  /** Zuletzt geöffneter Ordner - Ziel von "Ordner freigeben". */
-  let folder = $state("");
   async function loadLevel(path: string, more = false) {
     const current = levels[path];
     if (current?.loading || (current && !more)) return;
@@ -58,6 +56,8 @@
   const notes = $derived(loaded);
   let permissions = $state<string[]>([]);
   let selected = $state<Note | null>(null);
+  /** Ziel von "Ordner freigeben": der Ordner der offenen Notiz oder der zuletzt angeklickte. */
+  let folder = $derived(selected ? selected.path.slice(0, Math.max(0, selected.path.lastIndexOf("/"))) : "");
   let search = $state("");
   let sort = $state("path");
   let loading = $state(true);
@@ -209,7 +209,7 @@
       {#if searching}<Skeleton kind="tree" rows={3} label="Suche läuft…" />{/if}
     </div>
     <div class="index-foot">
-      <button class="index-share" onclick={() => sharing = { kind: "folder", path: folder }}><Icon name="share" size={16} /><span>{folder ? "Ordner freigeben" : "Vault freigeben"}</span></button>
+      <button class="index-share" title={folder ? `Ordner „${folder}“` : undefined} onclick={() => sharing = { kind: "folder", path: folder }}><Icon name="share" size={16} /><span>{folder ? "Ordner freigeben" : "Vault freigeben"}</span></button>
       <select bind:value={sort} aria-label="Sortierung"><option value="path">A–Z</option><option value="recent">Neueste</option></select>
       <button class="icon-button" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading || creating} onclick={() => load()}><Icon name="refresh" size={16} /></button>
     </div>

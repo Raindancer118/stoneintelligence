@@ -5,7 +5,7 @@ import { api, ApiError } from "../src/lib/api";
 
 vi.mock("../src/lib/api", async (original) => ({
   ...(await original<typeof import("../src/lib/api")>()),
-  api: { noteAccess: vi.fn(), folderAccess: vi.fn(), listGroups: vi.fn(), putNoteGrant: vi.fn(), putFolderGrant: vi.fn(), removeNoteGrant: vi.fn(), removeFolderGrant: vi.fn() },
+  api: { noteAccess: vi.fn(), folderAccess: vi.fn(), listGroups: vi.fn(), listMembers: vi.fn(), putNoteGrant: vi.fn(), putFolderGrant: vi.fn(), removeNoteGrant: vi.fn(), removeFolderGrant: vi.fn() },
 }));
 
 const vault = { id: "vault", name: "Team", createdAt: "2026-09-19" };
@@ -24,6 +24,7 @@ const managerReport = {
 
 beforeEach(() => {
   vi.mocked(api.listGroups).mockResolvedValue([{ id: "grp", name: "Lektorat", memberSubjects: ["ben"], roleIds: [] }]);
+  vi.mocked(api.listMembers).mockResolvedValue([{ subject: "ben", displayName: "Ben Kohl", groups: [], permissions: [] }] as never);
   vi.mocked(api.noteAccess).mockResolvedValue(structuredClone(managerReport) as never);
 });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
@@ -32,8 +33,9 @@ describe("share panel", () => {
   it("shows who has access and where it comes from", async () => {
     render(SharePanel, { props: { vault, target, onClose: vi.fn() } });
 
-    expect(await screen.findByLabelText("Rechte für ben")).toBeTruthy();
-    expect(screen.getByText(/Kein Zugriff, Freigabe für Ordner „Team“, in Lektorat/)).toBeTruthy();
+    expect(await screen.findByLabelText("Rechte für Ben Kohl (ben)")).toBeTruthy();
+    expect(screen.getByText("Kein Zugriff")).toBeTruthy();
+    expect(screen.getAllByText(/^Freigabe für Ordner „Team“/).length).toBeGreaterThan(0);
     expect(screen.getByText("Von weiter oben")).toBeTruthy();
   });
 
@@ -41,9 +43,9 @@ describe("share panel", () => {
     vi.mocked(api.putNoteGrant).mockResolvedValue(folderGrant as never);
     render(SharePanel, { props: { vault, target, onClose: vi.fn() } });
 
-    await fireEvent.change(await screen.findByLabelText("Rechte für ben"), { target: { value: "edit" } });
+    await fireEvent.change(await screen.findByLabelText("Rechte für Ben Kohl (ben)"), { target: { value: "edit" } });
 
-    await screen.findByText("ben: Darf bearbeiten.");
+    await screen.findByText("Ben Kohl (ben): Darf bearbeiten.");
     expect(api.putNoteGrant).toHaveBeenCalledWith("vault", "n1", { scopeType: "USER", subject: "ben", permissions: ["READ", "WRITE", "CREATE", "DELETE"] });
   });
 
@@ -59,7 +61,7 @@ describe("share panel", () => {
     vi.mocked(api.putNoteGrant).mockRejectedValue(new ApiError(409));
     render(SharePanel, { props: { vault, target, onClose: vi.fn() } });
 
-    await fireEvent.change(await screen.findByLabelText("Rechte für ben"), { target: { value: "none" } });
+    await fireEvent.change(await screen.findByLabelText("Rechte für Ben Kohl (ben)"), { target: { value: "none" } });
 
     expect((await screen.findByRole("alert")).textContent).toContain("niemand mehr");
   });

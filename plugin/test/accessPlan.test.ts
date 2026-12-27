@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  badgeFor, describeScope, describeSource, explainAccessError, isReadOnly, permissionsLabel, PRESETS,
+  badgeFor, describeOrigin, describeScope, describeSource, explainAccessError, isReadOnly, permissionsLabel, PRESETS,
   permissionsFor, presetOf, type Grant,
 } from "../src/sync/accessPlan";
 
@@ -34,6 +34,10 @@ describe("accessPlan", () => {
 
   it("should_sayWhereRightsComeFrom", () => {
     expect(describeSource(null)).toBe("aus der Vault-Rolle");
+    expect(describeOrigin(null, [])).toBe("Vault-Rolle");
+    expect(describeOrigin(null, ["Lerngruppe", "Tutoren"])).toBe("Vault-Rolle über Lerngruppe, Tutoren");
+    expect(describeOrigin(grant({ scopeType: "USER" }), ["Lerngruppe"])).toBe("Freigabe für Ordner „Team“");
+    expect(describeOrigin(grant({ scopeType: "GROUP" }), ["Lerngruppe"])).toBe("Freigabe für Ordner „Team“ über Lerngruppe");
     expect(describeSource(grant({}))).toBe("Freigabe für Ordner „Team“");
     expect(describeSource(grant({ target: { kind: "folder", path: "", noteId: null } }))).toBe("Freigabe für den ganzen Vault");
     expect(describeSource(grant({ target: { kind: "entry", path: "Team/plan.md", noteId: "n1" } }))).toBe("Freigabe für diese Datei");

@@ -77,6 +77,13 @@ export function describeSource(source: Grant | null): string {
   return source.target.path === "" ? "Freigabe für den ganzen Vault" : `Freigabe für Ordner „${source.target.path}“`;
 }
 
+/** Woher die Rechte eines Mitglieds kommen, als eigene Zeile unter den Rechten. */
+export function describeOrigin(source: Grant | null, groups: string[]): string {
+  const origin = source ? describeSource(source) : "Vault-Rolle";
+  const viaGroup = !source || source.scopeType === "GROUP";
+  return viaGroup && groups.length ? `${origin} über ${groups.join(", ")}` : origin;
+}
+
 export function describeScope(grant: Grant): string {
   switch (grant.scopeType) {
     case "EVERYONE":

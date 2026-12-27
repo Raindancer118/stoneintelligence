@@ -280,8 +280,8 @@
       <option value="">Unbegrenzt</option>
       {#each retentionOptions as days}<option value={String(days)}>{retentionLabel(days)}</option>{/each}
     </select></label>{/if}
-  <p class="hint">Ältere Ereignisse werden jede Nacht gelöscht. Einträge der KI und ihrer Änderungssätze bleiben immer erhalten. Jede Änderung der Frist steht selbst im Protokoll.</p></section>
-<section class="admin-section"><h3>Vault umbenennen</h3><form onsubmit={e => { e.preventDefault(); void renameVault(); }}><label for="rename-vault">Neuer Vault-Name</label><input id="rename-vault" placeholder={vault.name} bind:value={vaultName} required maxlength="100" /><button class="primary" disabled={renamingVault}>Vault umbenennen</button></form></section>
+  <p class="hint">{retention ? "Ältere Ereignisse werden jede Nacht gelöscht. " : ""}Einträge der KI und ihrer Änderungssätze bleiben immer erhalten. Jede Änderung der Frist steht selbst im Protokoll.</p></section>
+<section class="admin-section"><h3>Name des Vaults</h3><form onsubmit={e => { e.preventDefault(); void renameVault(); }}><input aria-label="Neuer Name des Vaults" placeholder={vault.name} bind:value={vaultName} required maxlength="100" /><button class="primary" disabled={renamingVault || !vaultName.trim()}>Umbenennen</button></form></section>
 
 {/if}
 {#if page === "roles"}
@@ -306,9 +306,10 @@
       </tbody>
     </table>
   {/if}
-  <form onsubmit={(e) => { e.preventDefault(); createRole(); }}>
+  <form class="create" onsubmit={(e) => { e.preventDefault(); createRole(); }}>
+    <h3>Neue Rolle</h3>
     <input type="text" aria-label="Rollenname" placeholder="Rollenname" bind:value={newRoleName} />
-    <fieldset><legend>Berechtigungen</legend>
+    <fieldset aria-label="Berechtigungen">
       {#each ALL_PERMISSIONS as permission}
         <label>
           <input type="checkbox" checked={newRolePermissions.has(permission)} onchange={() => togglePermission(permission)} />
@@ -335,10 +336,10 @@
 
       <div class="idp-link" class:linked={!!group.idpGroup}>
         <h4>Firmen-Login</h4>
-        <p>{idpLinkText({ idpGroup: group.idpGroup ?? null, idpMemberCount: group.idpMemberCount ?? null }) ?? "Gruppe aus dem Firmen-Login verknüpfen: Wer dort Mitglied ist, ist es hier auch – ohne Einladung."}</p>
+        <p>{idpLinkText({ idpGroup: group.idpGroup ?? null, idpMemberCount: group.idpMemberCount ?? null }) ?? "Gib den Gruppennamen wie im Firmen-Login ein. Wer dort Mitglied ist, ist es ohne Einladung auch hier."}</p>
         <form class="row-form" onsubmit={(e) => { e.preventDefault(); linkIdpGroup(group); }}>
-          <input type="text" maxlength="256" aria-label={`Gruppe beim Identitätsanbieter für ${group.name}`}
-            placeholder="Name wie im Login, z. B. alle-mitarbeitenden"
+          <input type="text" maxlength="256" aria-label={`Gruppe im Firmen-Login für ${group.name}`}
+            placeholder="z. B. alle-mitarbeitenden"
             value={idpDraftByGroup[group.id] || (group.idpGroup ?? "")}
             oninput={(e) => (idpDraftByGroup = { ...idpDraftByGroup, [group.id]: e.currentTarget.value })} />
           <button class="secondary" type="submit">{group.idpGroup ? "Ändern" : "Verknüpfen"}</button>
@@ -379,7 +380,8 @@
       </fieldset>
     </div>
   {/each}
-  <form onsubmit={(e) => { e.preventDefault(); createGroup(); }}>
+  <form class="create" onsubmit={(e) => { e.preventDefault(); createGroup(); }}>
+    <h3>Neue Gruppe</h3>
     <input type="text" aria-label="Gruppenname" placeholder="Gruppenname" bind:value={newGroupName} />
     <button type="submit">Gruppe anlegen</button>
   </form>

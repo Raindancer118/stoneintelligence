@@ -64,7 +64,7 @@
 <div class="jump-backdrop">
   <div class="jump-dialog" role="dialog" aria-modal="true" aria-labelledby="jump-title" tabindex="-1" bind:this={panel}>
     <h2 id="jump-title" class="sr-only">Schnellsprung</h2>
-    <div class="jump-search"><Icon name="search" /><input bind:this={input} aria-label="Ziel suchen" type="search" placeholder="Notiz, Pfad oder Bereich …" bind:value={query} oninput={() => active = 0} aria-controls="jump-results" /><button class="icon-button" aria-label="Schließen" onclick={onClose}><kbd>Esc</kbd></button></div>
+    <div class="jump-search"><Icon name="search" /><input bind:this={input} aria-label="Ziel suchen" type="search" placeholder="Notiz, Pfad oder Bereich …" bind:value={query} oninput={() => active = 0} aria-controls="jump-results" /><button class="icon-button" aria-label="Schließen" onclick={onClose}><kbd>Esc</kbd><Icon name="close" size={18} /></button></div>
     <div id="jump-results" class="jump-results">
       {#each results as item, i (item.id)}<button class="jump-result" class:highlighted={active === i} onclick={() => choose(i)}><Icon name={item.note ? 'notes' : item.id} /><span><strong>{item.label}</strong>{#if item.note}<small>{item.note.path.includes('/') ? item.note.path.slice(0, item.note.path.lastIndexOf('/')) : ''}</small>{/if}{#if item.note && excerpts[item.note.id]}<small class="jump-excerpt"><Excerpt text={excerpts[item.note.id]} /></small>{/if}</span></button>{/each}
       {#if searching}<p class="empty" role="status">Suche läuft…</p>{:else if failure}<p class="empty error" role="alert">{failure}</p>{:else if !results.length}<p class="empty" role="status">Kein passendes Ziel.</p>{/if}

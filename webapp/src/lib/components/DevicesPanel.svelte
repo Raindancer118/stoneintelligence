@@ -62,7 +62,7 @@
 {:else if policy}
   <section class="devices" aria-label="Plugin-Richtlinie">
     <h3>Plugin-Richtlinie</h3>
-    <p class="hint">Mit „Durchsetzen“ dürfen sich nur noch Geräte verbinden, auf denen ausschließlich die freigegebenen Community-Plugins aktiv sind. Das StoneIntelligence-Plugin ist immer erlaubt. Die Prüfung läuft im Plugin und ist eine Leitplanke; ein hartes Schloss entsteht erst mit der Geräteverwaltung eurer IT.</p>
+    <p class="hint">Mit „Durchsetzen“ dürfen sich nur noch Geräte verbinden, auf denen ausschließlich die freigegebenen Community-Plugins aktiv sind. Das StoneIntelligence-Plugin ist immer erlaubt. Die Prüfung läuft im Plugin und lässt sich umgehen. Verbindlich wird sie erst mit der Geräteverwaltung eurer IT.</p>
     <form class="policy-form" onsubmit={e => { e.preventDefault(); save(); }}>
       <label for="policy-mode">Richtlinie</label>
       <select id="policy-mode" bind:value={mode} disabled={busy}>

@@ -167,7 +167,7 @@
                   {#if isOpen(item)}
                     <p class="detail" role="status">{statusText(item)}{#if item.status === "PENDING" && item.waitingForCapacity && item.availableAt}, startet von selbst ab {when(item.availableAt)}{/if}</p>
                     {#if item.status === "RUNNING" && item.percent !== null}<progress class="job-progress" value={item.percent} max="100" aria-label="Fortschritt"></progress>{/if}
-                    <button class="quiet" onclick={() => cancel(item)}>Abbrechen</button>
+                    <button class="link" onclick={() => cancel(item)}>Abbrechen</button>
                   {:else}
                     {#if item.status === "ANSWERED" && item.answer}
                       <!-- eslint-disable-next-line svelte/no-at-html-tags -- gesäubert durch renderAnswer (DOMPurify), nur Zitat-Anker bleiben als Links -->
@@ -195,7 +195,7 @@
                       <p class="detail">Abgebrochen.</p>
                     {/if}
                     {#if omittedText(item.omittedForConsent)}<p class="hint" role="note">{omittedText(item.omittedForConsent)}</p>{/if}
-                    <button class="quiet" onclick={() => remove(item)}>Löschen</button>
+                    <button class="link" onclick={() => remove(item)}>Löschen</button>
                   {/if}
                 </div>
               {/if}

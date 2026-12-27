@@ -4,7 +4,9 @@
   import Skeleton from "./Skeleton.svelte";
   import { onMount } from "svelte";
   import { api, ApiError, type AccessReport, type Group, type ScopeType, type Vault } from "../api";
-  import { describeScope, describeSource, explainAccessError, permissionsFor, permissionsLabel, PRESETS, presetOf, type PresetId } from "../accessPlan";
+  import { describeOrigin, describeScope, describeSource, explainAccessError, permissionsFor, permissionsLabel, PRESETS, presetOf, type PresetId } from "../accessPlan";
+
+  import { personLabel } from "../peopleText";
 
   // Freigabe einer Notiz/Datei oder eines Ordners (ADR 0011) - dasselbe wie "Freigabe…" in Obsidian.
   type Target = { kind: "entry"; noteId: string; path: string } | { kind: "folder"; path: string };
@@ -12,6 +14,7 @@
 
   let report = $state<AccessReport | null>(null);
   let groups = $state<Group[]>([]);
+  let names = $state<Record<string, string>>({});
   let busy = $state(false);
   let error = $state("");
   let message = $state("");
@@ -28,7 +31,11 @@
   }
   async function initialize() {
     error = "";
-    try { [, groups] = await Promise.all([reload(), api.listGroups(vault.id)]); }
+    try {
+      const [, loadedGroups, members] = await Promise.all([reload(), api.listGroups(vault.id), api.listMembers(vault.id)]);
+      groups = loadedGroups;
+      names = Object.fromEntries(members.map(m => [m.subject, personLabel(m.subject, m.displayName)]));
+    }
     catch (e) { error = explain(e); }
   }
   onMount(() => { void initialize(); });
@@ -67,14 +74,15 @@
       <h4>Wer hat Zugriff</h4>
       <ul class="rows">
         {#each report.members as member (member.subject)}
+          {@const name = names[member.subject] ?? member.subject}
           {@const own = report.grants.find(g => g.scopeType === "USER" && g.subject === member.subject)}
           <li>
-            <div><span class="name"><PersonMark actor={member.subject} />{member.subject}</span><span class="detail">{permissionsLabel(member.permissions)}, {describeSource(member.source)}{member.groups.length ? `, in ${member.groups.join(", ")}` : ""}</span></div>
-            <select aria-label={`Rechte für ${member.subject}`} disabled={busy} value="" onchange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v) void put("USER", member.subject, v as PresetId, member.subject); }}>
-              <option value="">{own ? (presetOf(own.permissions) === "custom" ? `Eigene Auswahl: ${permissionsLabel(own.permissions)}` : `Hier: ${PRESETS.find(p => p.id === presetOf(own.permissions))?.label}`) : "Ändern…"}</option>
+            <div><span class="name"><PersonMark actor={member.subject} />{name}</span><span class="detail">{permissionsLabel(member.permissions)}</span><span class="detail">{describeOrigin(member.source, member.groups)}</span></div>
+            <select aria-label={`Rechte für ${name}`} disabled={busy} value="" onchange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v) void put("USER", member.subject, v as PresetId, name); }}>
+              <option value="">{own ? (presetOf(own.permissions) === "custom" ? `Eigene Auswahl: ${permissionsLabel(own.permissions)}` : `Hier: ${PRESETS.find(p => p.id === presetOf(own.permissions))?.label}`) : "Geerbt"}</option>
               {#each PRESETS as preset}<option value={preset.id}>{preset.label}</option>{/each}
             </select>
-            {#if own}<button class="quiet" disabled={busy} onclick={() => remove("USER", member.subject, member.subject)}>Zurücksetzen</button>{/if}
+            {#if own}<button class="quiet" disabled={busy} onclick={() => remove("USER", member.subject, name)}>Zurücksetzen</button>{/if}
           </li>
         {/each}
       </ul>

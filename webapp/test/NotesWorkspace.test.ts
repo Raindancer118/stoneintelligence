@@ -63,6 +63,17 @@ describe("notes workspace", () => {
     expect(api.listFolder).toHaveBeenLastCalledWith("vault", "Projects", undefined);
     expect(api.listNotes).not.toHaveBeenCalled();
   });
+  it("offers to share the folder of the open note", async () => {
+    vi.mocked(api.searchNotes).mockResolvedValue({ notes: [note], truncated: false });
+    render(NotesWorkspace, { vault, onDirtyChange: vi.fn() });
+    await screen.findByRole("button", { name: "Vault freigeben" });
+
+    await fireEvent.input(screen.getByRole("searchbox"), { target: { value: "plan" } });
+    await fireEvent.click(await screen.findByRole("button", { name: /Plan/ }));
+
+    expect((await screen.findByRole("button", { name: "Ordner freigeben" })).title).toBe("Ordner „Projects“");
+  });
+
   it("loads more of a long folder on request", async () => {
     vi.mocked(api.listFolder).mockImplementation(async (_vault, folder, cursor) => folder !== "" ? page([])
       : cursor ? page([{ ...note, id: "b", path: "B.md" }]) : page([{ ...note, id: "a", path: "A.md" }], "p:A.md"));

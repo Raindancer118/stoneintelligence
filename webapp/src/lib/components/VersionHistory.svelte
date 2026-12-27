@@ -47,7 +47,7 @@
     {#if open && label}
       {#key open.revision}
         <div class="opened-version" {@attach reveal("start")}>
-          <h5>{label.who}, {label.when}</h5>
+          <header><h5>{label.who}, {label.when}</h5><button class="link" onclick={() => open = null}>Schließen</button></header>
           <VersionDetail {note} version={open} current={open.revision === list.versions[0]?.revision} {writable} {dirty} onRestored={restored} />
         </div>
       {/key}
