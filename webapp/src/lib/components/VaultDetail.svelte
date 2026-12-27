@@ -300,7 +300,7 @@
                 <label class="inline"><input type="checkbox" checked={role.permissions.includes(permission)} onchange={() => toggleRolePermission(role, permission)} />{permissionWord(permission)}</label>
               {/each}
             </td>
-            <td class="actions"><button class="link" onclick={() => deleteRole(role)}>Löschen</button></td>
+            <td class="actions"><button class="link" onclick={() => deleteRole(role)}>Rolle löschen</button></td>
           </tr>
         {/each}
       </tbody>
