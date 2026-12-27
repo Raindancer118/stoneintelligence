@@ -12,8 +12,8 @@ describe("peopleText", () => {
 
   it("should_describeTheIdpLink_withTheNumberOfPeople", () => {
     expect(idpLinkText({ idpGroup: null, idpMemberCount: null })).toBeNull();
-    expect(idpLinkText({ idpGroup: "sales", idpMemberCount: 0 })).toBe("Verknüpft mit „sales“ beim Identitätsanbieter – noch niemand angemeldet");
-    expect(idpLinkText({ idpGroup: "sales", idpMemberCount: 1 })).toBe("Verknüpft mit „sales“ beim Identitätsanbieter – 1 Person");
-    expect(idpLinkText({ idpGroup: "all", idpMemberCount: 12034 })).toBe("Verknüpft mit „all“ beim Identitätsanbieter – 12.034 Personen");
+    expect(idpLinkText({ idpGroup: "sales", idpMemberCount: 0 })).toBe("Verknüpft mit „sales“ im Firmen-Login, noch niemand angemeldet");
+    expect(idpLinkText({ idpGroup: "sales", idpMemberCount: 1 })).toBe("Verknüpft mit „sales“ im Firmen-Login, 1 Person");
+    expect(idpLinkText({ idpGroup: "all", idpMemberCount: 12034 })).toBe("Verknüpft mit „all“ im Firmen-Login, 12.034 Personen");
   });
 });

@@ -32,7 +32,7 @@ export class InviteModal extends Modal {
 
   onOpen(): void {
     this.contentEl.addClass("stoneintelligence-list");
-    this.setTitle(`Mitbearbeiter für „${this.vaultName}“ einladen`);
+    this.setTitle(`Personen zu „${this.vaultName}“ einladen`);
     this.contentEl.createEl("p", {
       cls: "setting-item-description",
       text: "Namen eingeben, um ein bestehendes Konto zu finden – oder eine E-Mail-Adresse, um jemanden ohne Konto einzuladen.",
@@ -194,7 +194,7 @@ export class InviteModal extends Modal {
       for (const invitation of this.pending) {
         new Setting(root)
           .setName(invitation.email)
-          .setDesc(`${invitation.access === "READ" ? "lesen" : "bearbeiten"}, gültig bis ${date.format(new Date(invitation.expiresAt))}`)
+          .setDesc(`${invitation.access === "READ" ? "Darf lesen" : "Darf bearbeiten"}, gültig bis ${date.format(new Date(invitation.expiresAt))}`)
           .addButton((button) => button.setButtonText("Zurückziehen").onClick(() => void this.revoke(invitation)));
       }
     }

@@ -155,7 +155,7 @@ export class StatusView extends ItemView {
       this.iconButton(actions, "Sync pausieren", "pause", () => this.host.setPaused(true));
     }
     if (this.host.canInvite()) {
-      this.iconButton(actions, "Mitbearbeiter einladen", "user-plus", () => this.host.openInvite());
+      this.iconButton(actions, "Personen einladen", "user-plus", () => this.host.openInvite());
     }
     if (this.host.canOpenVaultAdmin()) {
       this.iconButton(actions, "Vault verwalten", "users", () => this.host.openVaultAdmin());

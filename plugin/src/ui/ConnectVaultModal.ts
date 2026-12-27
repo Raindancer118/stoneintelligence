@@ -85,7 +85,7 @@ export class ConnectVaultModal extends Modal {
     }
     if (currentVaultName) {
       here.createEl("p", {
-        cls: "stoneintelligence-connect-warning",
+        cls: "setting-item-description",
         text: `Bisher ist dieser Vault mit „${currentVaultName}“ verbunden. Die Verknüpfung bleibt gespeichert, falls du später zurückwechselst.`,
       });
     }
@@ -99,7 +99,7 @@ export class ConnectVaultModal extends Modal {
     const buttons = this.contentEl.createDiv({ cls: "modal-button-container" });
     buttons.createEl("button", { text: "Abbrechen" }).onclick = () => this.close();
     const connectHere = buttons.createEl("button", {
-      cls: preferNew ? (localNoteCount > 0 ? "mod-warning" : "") : "mod-cta",
+      cls: preferNew ? "" : "mod-cta",
       text: signedIn ? "Diesen Vault verbinden" : "Anmelden und diesen Vault verbinden",
     });
     connectHere.onclick = () => {

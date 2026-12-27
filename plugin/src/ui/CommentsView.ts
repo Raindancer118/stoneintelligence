@@ -1,3 +1,5 @@
+import { formatDate } from "../sync/historyText";
+import { shortWhen } from "../sync/when";
 import { ItemView, MarkdownView, Notice, TFile, type WorkspaceLeaf } from "obsidian";
 import { placeAnchors } from "../sync/commentAnchor";
 import { type Member, segments } from "../sync/commentText";
@@ -134,7 +136,7 @@ export class CommentsView extends ItemView {
       members: () => this.host.members(),
       onSubmit: (body) => this.run(() => api.startThread(vaultId, target.noteId, body, null)),
     });
-    root.createEl("p", { cls: "setting-item-description", text: "Für eine Textstelle markiere sie im Editor und wähle „Kommentar zur Auswahl“ in der Befehlspalette." });
+    root.createEl("p", { cls: "setting-item-description", text: "Um eine Stelle zu kommentieren, markiere sie und wähle per Rechtsklick „Kommentar zur Auswahl“." });
 
     if (this.threads === null) {
       root.createEl("p", { cls: "setting-item-description", text: "Kommentare werden geladen…" });
@@ -165,7 +167,7 @@ export class CommentsView extends ItemView {
       const meta = row.createDiv({ cls: "stoneintelligence-comment-meta" });
       renderPerson(meta, comment.author);
       meta.createEl("strong", { text: comment.authorName });
-      meta.createSpan({ text: new Date(comment.createdAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) });
+      meta.createSpan({ text: shortWhen(comment.createdAt), attr: { title: formatDate(comment.createdAt) } });
       if (comment.editedAt) meta.createSpan({ text: "bearbeitet" });
       if (this.editing === comment.id) {
         renderComposer(row, {

@@ -154,7 +154,7 @@ export class VaultAdminView extends ItemView {
     const choices = [365, 730, 1095, 1825, 3650];
     const options = current !== null && !choices.includes(current) ? [...choices, current].sort((a, b) => a - b) : choices;
     new Setting(root).setName("Protokoll aufbewahren")
-      .setDesc("Ältere Ereignisse werden jede Nacht gelöscht. Einträge der KI und ihrer Änderungssätze bleiben immer erhalten. Jede Änderung der Frist steht selbst im Protokoll.")
+      .setDesc(`${current === null ? "" : "Ältere Ereignisse werden jede Nacht gelöscht. "}Einträge der KI und ihrer Änderungssätze bleiben immer erhalten. Jede Änderung der Frist steht selbst im Protokoll.`)
       .addDropdown((dropdown) => {
         dropdown.addOption("", "Unbegrenzt");
         for (const days of options) {
@@ -252,7 +252,7 @@ export class VaultAdminView extends ItemView {
   private renderMembers(root: HTMLElement): void {
     if (this.manage) {
       new Setting(root).setClass("stoneintelligence-lead-action")
-        .addButton((button) => button.setButtonText("Mitbearbeiter einladen").setCta().onClick(() => this.host.openInvite()));
+        .addButton((button) => button.setButtonText("Personen einladen").setCta().onClick(() => this.host.openInvite()));
     }
     const me = this.host.accountName();
     for (const member of this.members) {
@@ -268,8 +268,8 @@ export class VaultAdminView extends ItemView {
         }));
       } else if (this.manage) {
         row.addButton((button) => button.setButtonText("Entfernen").setDisabled(this.busy).onClick(async () => {
-          if (await confirmAction(this.app, `${member.subject} entfernen?`, `${member.subject} verliert alle Gruppen und persönlichen Freigaben in diesem Vault.`, "Entfernen")) {
-            await this.run((api, vaultId) => api.removeFromVault(vaultId, member.subject), `${member.subject} ist nicht mehr im Vault.`);
+          if (await confirmAction(this.app, `${label} entfernen?`, `${label} verliert alle Gruppen und persönlichen Freigaben in diesem Vault.`, "Entfernen")) {
+            await this.run((api, vaultId) => api.removeFromVault(vaultId, member.subject), `${label} ist nicht mehr im Vault.`);
           }
         }));
       }
@@ -295,7 +295,7 @@ export class VaultAdminView extends ItemView {
         const roleNames = this.roles.filter((role) => group.roleIds.includes(role.id)).map((role) => role.name);
         new Setting(root).setName("Rollen").setDesc(roleNames.length ? roleNames.join(", ") : "keine");
         if (linkText) {
-          new Setting(root).setName("Identitätsanbieter").setDesc(linkText);
+          new Setting(root).setName("Firmen-Login").setDesc(linkText);
         }
         new Setting(root).setName(linkText ? "Außerdem direkt" : "Mitglieder")
           .setDesc(group.memberSubjects.map(nameOf).join(", ") || "niemand");
@@ -321,7 +321,7 @@ export class VaultAdminView extends ItemView {
       if (candidates.length > 0) {
         actions.addDropdown((dropdown) => {
           for (const member of candidates) {
-            dropdown.addOption(member.subject, member.subject);
+            dropdown.addOption(member.subject, personLabel(member.subject, member.displayName));
           }
           dropdown.onChange((value) => (chosen = value));
         }).addButton((button) => button.setButtonText("Hinzufügen").setDisabled(this.busy)
@@ -348,9 +348,9 @@ export class VaultAdminView extends ItemView {
    */
   private renderIdpLink(root: HTMLElement, group: VaultGroup, linkText: string | null): void {
     let idpGroup = group.idpGroup ?? "";
-    const setting = new Setting(root).setName("Identitätsanbieter")
-      .setDesc(linkText ?? "Gruppe aus dem Firmen-Login verknüpfen: Wer dort Mitglied ist, ist es hier auch – ohne Einladung.")
-      .addText((text) => text.setPlaceholder("Name wie im Login, z. B. alle-mitarbeitenden").setValue(idpGroup)
+    const setting = new Setting(root).setName("Firmen-Login")
+      .setDesc(linkText ?? "Gib den Gruppennamen wie im Firmen-Login ein. Wer dort Mitglied ist, ist es ohne Einladung auch hier.")
+      .addText((text) => text.setPlaceholder("z. B. alle-mitarbeitenden").setValue(idpGroup)
         .onChange((value) => (idpGroup = value)))
       .addButton((button) => button.setButtonText(group.idpGroup ? "Ändern" : "Verknüpfen").setDisabled(this.busy).onClick(() => {
         if (idpGroup.trim() && idpGroup.trim() !== group.idpGroup) {
@@ -401,7 +401,7 @@ export class VaultAdminView extends ItemView {
   /** Fünf beschriftete Kästchen unter dem Rollennamen. */
   private permissionBoxes(row: Setting, checked: ReadonlySet<Permission>, onChange: (permission: Permission, on: boolean) => void): void {
     row.settingEl.addClass("stoneintelligence-role");
-    const list = row.infoEl.createDiv({ cls: "stoneintelligence-permissions" });
+    const list = row.settingEl.createDiv({ cls: "stoneintelligence-permissions" });
     for (const permission of ALL) {
       const label = list.createEl("label");
       const box = label.createEl("input", { type: "checkbox" });
@@ -414,13 +414,13 @@ export class VaultAdminView extends ItemView {
 
   private renderInvitations(root: HTMLElement): void {
     new Setting(root).setClass("stoneintelligence-lead-action")
-      .addButton((button) => button.setButtonText("Mitbearbeiter einladen").setCta().onClick(() => this.host.openInvite()));
+      .addButton((button) => button.setButtonText("Personen einladen").setCta().onClick(() => this.host.openInvite()));
     if (this.invitations.length === 0) {
       root.createEl("p", { cls: "setting-item-description", text: "Keine offenen Einladungen." });
     }
     for (const invitation of this.invitations) {
       new Setting(root).setName(invitation.email)
-        .setDesc(`${invitation.access === "READ" ? "lesen" : "bearbeiten"}, gültig bis ${formatDate(invitation.expiresAt)}`)
+        .setDesc(`${invitation.access === "READ" ? "Darf lesen" : "Darf bearbeiten"}, gültig bis ${formatDate(invitation.expiresAt)}`)
         .addButton((button) => button.setButtonText("Zurückziehen").setDisabled(this.busy)
           .onClick(() => void this.run((api, vaultId) => api.revokeInvitation(vaultId, invitation.id), `Einladung an ${invitation.email} zurückgezogen.`)));
     }
@@ -435,8 +435,8 @@ export class VaultAdminView extends ItemView {
     root.createEl("h4", { text: "Verlinkung" });
     root.createEl("p", {
       cls: "setting-item-description",
-      text: "Nennt eine Notiz den Titel oder einen Alias einer anderen, wird die Stelle zum Link – "
-        + "nur eingefügtes Markup, der Text bleibt wie er ist. Das geschieht auf dem Server, ohne externe KI. "
+      text: "Nennt eine Notiz den Titel oder einen Alias einer anderen, wird die Stelle zum Link. "
+        + "Der Text bleibt gleich. "
         + "Jeder Lauf lässt sich unter „KI-Änderungen“ rückgängig machen.",
     });
     const save = (change: Partial<LinkingSettings>): void => {
@@ -449,7 +449,7 @@ export class VaultAdminView extends ItemView {
     new Setting(root).setName("Was verlinkt wird")
       .setDesc(linking.mode === "AI"
         ? "Eine KI entscheidet, ob ähnliche Notizen wirklich zusammengehören, und wählt die Stelle. Dafür gehen nachts Auszüge an den KI-Anbieter – nur von Notizen, deren Verfasser zugestimmt haben (unten)."
-        : "Ähnliche Inhalte kommen unter „Verwandt“ – berechnet auf dem Server, ohne externe KI.")
+        : "Ähnliche Inhalte kommen unter „Verwandt“. Das rechnet der Server ohne externe KI.")
       .addDropdown((dropdown) => dropdown
         .addOption("LITERAL", "Nur wörtliche Nennungen")
         .addOption("SEMANTIC", "Auch ähnliche Inhalte")
@@ -460,7 +460,7 @@ export class VaultAdminView extends ItemView {
     if (linking.mode === "AI") {
       new Setting(root).setName("Meine Notizen dürfen zur KI-Prüfung")
         .setDesc(`Auszüge deiner Notizen gehen dann nachts an den KI-Anbieter (auch in die USA, s. Datenschutzerklärung) und, wenn du „Frag den Vault“ mit einem externen Dienst nutzt, auch dorthin. `
-          + `Jederzeit widerrufbar. Bisher zugestimmt: ${linking.aiConsentCount ?? 0} Mitglied(er).`)
+          + `Jederzeit widerrufbar. Bisher ${linking.aiConsentCount === 1 ? "hat 1 Mitglied" : `haben ${linking.aiConsentCount ?? 0} Mitglieder`} zugestimmt.`)
         .addToggle((toggle) => toggle.setValue(Boolean(linking.aiConsent)).setDisabled(this.busy)
           .onChange((on) => void this.run((api, vaultId) => api.setLinkingConsent(vaultId, on),
             on ? "Deine Notizen dürfen jetzt zur KI-Prüfung." : "Deine Notizen gehen nicht mehr zur KI-Prüfung.")));
@@ -486,8 +486,8 @@ export class VaultAdminView extends ItemView {
         }
         save({ maxLinksPerNote: parsed });
       }));
-    new Setting(root).setName("Jetzt verlinken")
-      .setDesc(linking.lastRunAt ? `Zuletzt: ${formatDate(linking.lastRunAt)}` : "Noch nie gelaufen.")
+    new Setting(root).setName("Letzter Lauf")
+      .setDesc(linking.lastRunAt ? formatDate(linking.lastRunAt) : "Noch nie gelaufen.")
       .addButton((button) => button.setButtonText("Jetzt verlinken").setDisabled(!this.canWrite || this.busy)
         .onClick(() => void this.run((api, vaultId) => api.runLinking(vaultId), "Die Verlinkung läuft – den Fortschritt siehst du unten.")));
   }
@@ -500,7 +500,7 @@ export class VaultAdminView extends ItemView {
     root.createEl("p", {
       cls: "setting-item-description",
       text: "Mit „Durchsetzen“ dürfen sich nur noch Geräte verbinden, auf denen ausschließlich die freigegebenen Community-Plugins aktiv sind. "
-        + "Das StoneIntelligence-Plugin ist immer erlaubt. Das ist eine Leitplanke im Plugin; ein hartes Schloss braucht die Geräteverwaltung deiner IT.",
+        + "Das StoneIntelligence-Plugin ist immer erlaubt. Die Prüfung läuft im Plugin und lässt sich umgehen. Verbindlich wird sie erst mit der Geräteverwaltung eurer IT.",
     });
     let mode: PolicyMode = policy.mode;
     let list = formatAllowedLines(policy.allowed);

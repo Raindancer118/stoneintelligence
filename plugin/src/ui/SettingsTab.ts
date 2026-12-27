@@ -186,7 +186,7 @@ export class StoneIntelligenceSettingTab extends PluginSettingTab {
 
     if (settings.vaultId) {
       new Setting(containerEl)
-        .setName("Mitbearbeiter")
+        .setName("Personen")
         .setDesc(this.host.canInvite()
           ? "Bestehende Konten hinzufügen oder Personen per E-Mail einladen."
           : "Nur wer diesen Vault verwaltet, kann Personen einladen.")
@@ -197,7 +197,7 @@ export class StoneIntelligenceSettingTab extends PluginSettingTab {
     let newVaultName = "";
     new Setting(containerEl)
       .setName("Neuen Vault anlegen")
-      .setDesc("Du bekommst automatisch volle Rechte darin und kannst danach Mitbearbeiter einladen.")
+      .setDesc("Du bekommst automatisch volle Rechte darin und kannst danach Personen einladen.")
       .addText((text) => text.setPlaceholder("Name").onChange((value) => (newVaultName = value)))
       .addButton((button) =>
         button.setButtonText("Anlegen").onClick(async () => {

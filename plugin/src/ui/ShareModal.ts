@@ -1,8 +1,9 @@
 import { type App, Modal, Notice, Setting } from "obsidian";
 import {
-  type AccessReport, describeScope, describeSource, explainAccessError, type Grant, permissionsFor,
+  type AccessReport, describeOrigin, describeScope, describeSource, explainAccessError, type Grant, permissionsFor,
   permissionsLabel, PRESETS, presetOf, type PresetId, type ScopeType,
 } from "../sync/accessPlan";
+import { personLabel } from "./peopleText";
 import { markPerson } from "./stoneArt";
 import { type GrantChange, HttpError, type NoteApiClient, type VaultGroup, type VaultMember } from "../sync/NoteApiClient";
 
@@ -148,17 +149,20 @@ export class ShareModal extends Modal {
     this.renderStatus(root);
   }
 
+  private nameOf(subject: string): string {
+    return personLabel(subject, this.members.find((member) => member.subject === subject)?.displayName);
+  }
+
   private renderMembers(root: HTMLElement, report: AccessReport): void {
     root.createEl("h4", { text: "Wer hat Zugriff" });
     for (const member of report.members) {
       const own = report.grants.find((grant) => grant.scopeType === "USER" && grant.subject === member.subject);
-      const who: Who = { scopeType: "USER", subject: member.subject, label: member.subject };
-      const row = new Setting(root)
-        .setName(member.subject)
-        .setDesc(`${permissionsLabel(member.permissions)}, ${describeSource(member.source)}${member.groups.length ? `, in ${member.groups.join(", ")}` : ""}`);
+      const who: Who = { scopeType: "USER", subject: member.subject, label: this.nameOf(member.subject) };
+      const row = new Setting(root).setName(who.label).setDesc(permissionsLabel(member.permissions));
+      row.descEl.createDiv({ text: describeOrigin(member.source, member.groups) });
       markPerson(row, member.subject);
       row.addDropdown((dropdown) => {
-        dropdown.addOption("", own ? currentLabel(own) : "Ändern…");
+        dropdown.addOption("", own ? currentLabel(own) : "Geerbt");
         for (const preset of PRESETS) {
           dropdown.addOption(preset.id, preset.label);
         }
@@ -235,7 +239,7 @@ export class ShareModal extends Modal {
     }
     if (!this.single) {
       for (const member of this.members) {
-        options.set(`USER:${member.subject}`, { scopeType: "USER", subject: member.subject, label: member.subject });
+        options.set(`USER:${member.subject}`, { scopeType: "USER", subject: member.subject, label: this.nameOf(member.subject) });
       }
     }
     return options;

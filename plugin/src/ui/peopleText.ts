@@ -14,5 +14,5 @@ export function idpLinkText(group: { idpGroup: string | null; idpMemberCount: nu
   }
   const count = group.idpMemberCount ?? 0;
   const people = count === 0 ? "noch niemand angemeldet" : count === 1 ? "1 Person" : `${count.toLocaleString("de-DE")} Personen`;
-  return `Verknüpft mit „${group.idpGroup}“ beim Identitätsanbieter – ${people}`;
+  return `Verknüpft mit „${group.idpGroup}“ im Firmen-Login, ${people}`;
 }

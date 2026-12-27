@@ -1054,7 +1054,7 @@ export default class StoneIntelligencePlugin extends Plugin {
     });
     this.addCommand({
       id: "invite",
-      name: "Mitbearbeiter einladen",
+      name: "Personen einladen",
       checkCallback: (checking) => {
         if (checking) {
           return this.canInvite();

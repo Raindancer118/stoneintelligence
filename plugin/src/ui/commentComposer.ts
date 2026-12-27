@@ -24,6 +24,8 @@ export function renderComposer(parent: HTMLElement, options: ComposerOptions): {
   error.hide();
   const actions = root.createDiv({ cls: "stoneintelligence-composer-actions" });
   const submit = actions.createEl("button", { cls: "mod-cta", text: options.submitLabel });
+  const syncSubmit = () => { submit.disabled = !field.value.trim(); };
+  syncSubmit();
   if (options.onCancel) {
     actions.createEl("button", { text: "Abbrechen" }).addEventListener("click", () => options.onCancel?.());
   }
@@ -72,14 +74,15 @@ export function renderComposer(parent: HTMLElement, options: ComposerOptions): {
     submit.disabled = true;
     error.hide();
     const problem = await options.onSubmit(body);
-    submit.disabled = false;
+    syncSubmit();
     if (problem) { error.setText(problem); error.show(); return; }
     field.value = "";
+    syncSubmit();
     closeList();
   };
 
   field.addEventListener("focus", () => void loadMembers().then(refresh));
-  field.addEventListener("input", refresh);
+  field.addEventListener("input", () => { syncSubmit(); refresh(); });
   field.addEventListener("click", refresh);
   field.addEventListener("keyup", (event) => { if (!["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(event.key)) refresh(); });
   field.addEventListener("keydown", (event) => {

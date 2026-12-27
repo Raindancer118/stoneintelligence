@@ -1,5 +1,6 @@
 import { type App, type ButtonComponent, Component, MarkdownRenderer, Modal, Setting } from "obsidian";
 import { explainAccessError } from "../sync/accessPlan";
+import { shortWhen } from "../sync/when";
 import { badge, isOpen, omittedText, statusText } from "../sync/askStatus";
 import { type AiService, type AskQuestion, HttpError, type NoteApiClient } from "../sync/NoteApiClient";
 import { answerForDisplay } from "./askAnswer";
@@ -45,7 +46,7 @@ export class AskVaultModal extends Modal {
     this.renderer.load();
     this.contentEl.createEl("p", {
       cls: "setting-item-description",
-      text: "Stell eine Frage in eigenen Worten. Die Antwort entsteht nur aus Notizen, die du lesen darfst, und nennt ihre Quellen. Was die Notizen nicht hergeben, steht dort auch nicht.",
+      text: "Stell eine Frage in eigenen Worten. Die Antwort entsteht nur aus Notizen, die du lesen darfst, und nennt ihre Quellen.",
     });
     this.errorEl = this.contentEl.createDiv();
     this.formEl = this.contentEl.createDiv();
@@ -220,7 +221,7 @@ export class AskVaultModal extends Modal {
     for (const question of this.history) {
       const expanded = this.openId === question.id;
       new Setting(root).setName(question.question)
-        .setDesc(`${this.serviceName(question.service)}, ${new Date(question.askedAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })}, ${badge(question)}`)
+        .setDesc([shortWhen(question.askedAt), this.serviceName(question.service), badge(question)].filter(Boolean).join(", "))
         .addButton((button) => button.setButtonText(expanded ? "Ausblenden" : "Anzeigen").onClick(() => {
           this.openId = expanded ? null : question.id;
           void this.renderHistory();

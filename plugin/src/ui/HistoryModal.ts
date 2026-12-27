@@ -117,7 +117,11 @@ export class HistoryModal extends Modal {
       renderSlice(button, layer.top, layerClip(core.layers[index - 1]?.version.revision ?? null, layer.version.revision));
       button.createSpan({ cls: "stoneintelligence-layer-who", text: who });
       button.createSpan({ cls: "stoneintelligence-history-when", text: shortWhen(layer.version.endedAt) });
-      button.addEventListener("click", () => show(layer.version, index));
+      button.addEventListener("click", () => {
+        show(layer.version, index);
+        // Schmal liegt die Fassung unter dem Kern und wäre sonst außer Sicht.
+        detail.scrollIntoView({ block: "nearest" });
+      });
       buttons.push(button);
     });
     show(core.layers[0]!.version, 0);
