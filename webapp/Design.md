@@ -5,7 +5,8 @@ Stand 27.12.2026. Gilt für Webapp und Obsidian-Plugin. Löst die monochrome Fas
 ## Idee
 
 **Ein Vault ist ein Stein.** Er ist ganz, wenn alle denselben Stand haben, und gespalten, sobald etwas
-fehlt: offline, abgemeldet, Konflikt. Beim Abgleichen schließt sich der Spalt mit dem Fortschritt.
+fehlt: offline, abgemeldet, Konflikt. Der Riss klafft oben und läuft unten zusammen (Hälften um den
+Fuß gekippt); parallel verschoben sah er aus wie eine aufgemalte Welle. Beim Abgleichen schließt sich der Spalt mit dem Fortschritt.
 Der Verlauf einer Notiz ist ihr **Bohrkern**, geschnitten aus dem Foto des Vault-Steins: ein Stück je
 Version, neueste oben, dicker bei mehr Änderungen. Die Adern laufen über die Schnitte weiter.
 
