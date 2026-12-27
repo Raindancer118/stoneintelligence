@@ -18,7 +18,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Was an den {@code X-Forwarded-*}-Headern haengt - faellt ihre Auswertung weg, startet die Anwendung trotzdem klaglos. */
+/** Oeffentlich erreichbar hinter einem Proxy: {@code X-Forwarded-*} wird ausgewertet (faellt das weg, startet die Anwendung trotzdem klaglos), Anonyme sind begrenzt. */
 @Testcontainers
 @Import(TestJwtSupport.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -61,6 +61,14 @@ class BehindReverseProxyIT {
 
         assertThat(statuses).containsExactly(422, 422, 422, 429, 429);
         assertThat(invitation("203.0.113.8")).as("another visitor is not held back").isEqualTo(422);
+    }
+
+    @Test
+    void should_keepNoSession_forAnonymousRequests() throws Exception {
+        var refused = get("/api/v1/vaults", "Accept", "*/*");
+
+        assertThat(refused.statusCode()).isEqualTo(401);
+        assertThat(refused.headers().allValues("Set-Cookie")).as("a session per refused request would fill the memory").isEmpty();
     }
 
     private int invitation(String visitor) {
