@@ -1,4 +1,5 @@
 import diff from "fast-diff";
+import { LineCodes } from "./lineCodes";
 import { describeActor, formatDate } from "./historyText";
 
 /**
@@ -54,21 +55,13 @@ export function lineDiff(before: string, after: string): DiffRow[] {
  * so bleiben Zeilen ganz. Reichen die Zeichen nicht, wird der Block als ersetzt gezeigt.
  */
 function middle(a: string[], b: string[]): DiffRow[] {
-  const codes = new Map<string, string>();
-  let next = 0x100;
+  const codes = new LineCodes();
   const encode = (lines: string[]): string | null => {
     let out = "";
     for (const line of lines) {
-      let code = codes.get(line);
-      if (code === undefined) {
-        if (next === 0xd800) {
-          next = 0xe000;
-        }
-        if (next > 0xffff) {
-          return null;
-        }
-        code = String.fromCharCode(next++);
-        codes.set(line, code);
+      const code = codes.encode(line);
+      if (code === null) {
+        return null;
       }
       out += code;
     }
@@ -79,7 +72,7 @@ function middle(a: string[], b: string[]): DiffRow[] {
   if (left === null || right === null) {
     return [...a.map((text): DiffRow => ({ kind: "removed", text })), ...b.map((text): DiffRow => ({ kind: "added", text }))];
   }
-  const lines = new Map([...codes].map(([line, code]) => [code, line]));
+  const lines = new Map([...codes.entries()].map(([line, code]) => [code, line]));
   const rows: DiffRow[] = [];
   for (const [op, chunk] of diff(left, right)) {
     const kind = op === diff.EQUAL ? "same" : op === diff.INSERT ? "added" : "removed";
