@@ -116,7 +116,7 @@ export async function mockWorkspace(page: Page) {
     }
     if (path.endsWith("/access")) return json({ target: { kind: "entry", noteId, path: notes[0]!.path }, mine: { permissions: ["READ", "WRITE", "MANAGE"], source: null }, members: members.map(m => ({ ...m, groups: m.groups.map(g => g.name), source: null })), grants,
       inherited: [{ id: "inherited", target: { kind: "folder", path: "Projekte", noteId: null }, scopeType: "GROUP", subject: "team", groupName: "Lerngruppe", permissions: ["READ"], inheritsVault: false }] });
-    if (path.endsWith("/history")) return json({ events: [{ actor: "Tom", action: "NOTE_CREATED", path: notes[0]!.path, occurredAt: "2026-09-19T09:00:00Z", payload: {} }], activity: null });
+    if (path.endsWith("/history")) return json({ events: [{ actor: "Tom", action: "note.created", path: notes[0]!.path, occurredAt: "2026-09-19T09:00:00Z", payload: {} }], activity: null });
     if (path.endsWith("/similar")) return json([]);
     if (path.endsWith("/linking")) { if (request.method() === "PUT") linking = { ...linking, ...request.postDataJSON() }; return json(linking); }
     if (path.endsWith("/linking/consent")) { linking.aiConsent = request.postDataJSON().consent; linking.aiConsentCount = linking.aiConsent ? 1 : 0; return json(linking); }

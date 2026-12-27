@@ -322,7 +322,7 @@ mark { background: color-mix(in srgb, var(--stone) 24%, transparent); color: inh
 .layer.open .layer-who { font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { .layer:hover:not(.open) > .slice { transform: translateX(-4px); } }
 .core-more { margin: 14px 0 0 50px; font-size: 13px; font-weight: 380; color: var(--text-2); }
-.old-version > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+.old-version > header { scroll-margin-top: 72px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
 .old-version > header p { font-weight: 550; }
 .version-detail { display: grid; justify-items: start; gap: 12px; }
 .diff { width: 100%; font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -332,14 +332,12 @@ mark { background: color-mix(in srgb, var(--stone) 24%, transparent); color: inh
 .diff .added::before, .diff .removed::before { position: absolute; left: 10px; content: "+"; }
 .diff .removed::before { content: "−"; }
 .diff .gap { padding: 8px 12px 8px 28px; color: var(--text-3); font-size: 13px; }
-.history-panel { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+.history-panel { scroll-margin-top: 72px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
 .history h4 { margin: 28px 0 8px; font-size: 16px; }
 .activity { color: var(--text-2); display: grid; gap: 4px; }
-.versions .version { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; width: 100%; padding: 8px 0; border: 0; text-align: left; justify-content: stretch; }
-.versions .version strong { font-weight: 550; }
-.versions .version > span { font-size: 13px; font-weight: 380; color: var(--text-3); }
-.versions .version-detail { padding: 8px 0 20px 30px; }
-.history ol > li:not(:has(.version)), .log > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 8px 0; border-top: 1px solid var(--line); }
+.versions h5 { margin: 0; font-size: 15px; font-weight: 600; }
+.opened-version { display: grid; gap: 8px; margin-top: 24px; scroll-margin-top: 72px; }
+.history > ol > li, .log > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 8px 0; border-top: 1px solid var(--line); }
 .history li strong { font-weight: 380; }
 .history li > span { font-size: 13px; color: var(--text-3); }
 

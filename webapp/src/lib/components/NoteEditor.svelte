@@ -1,5 +1,6 @@
 <script lang="ts">
   import Skeleton from "./Skeleton.svelte";
+  import { reveal } from "../reveal";
   import { withTransition } from "../motion";
   import { onDestroy, onMount } from "svelte";
   import { LoadingGate } from "../loadingGate";
@@ -114,13 +115,18 @@
   const wide = typeof window.matchMedia === "function" ? window.matchMedia("(min-width: 1180px)") : null;
   let isWide = $state(wide?.matches ?? false);
   let versions = $state<VersionList | null>(null);
+  let coreLimit = $state(14);
   let openVersion = $state<NoteVersion | null>(null);
   let restoredNotice = $state("");
-  async function loadVersions() {
-    try { const loaded = await api.noteVersions(note.vaultId, note.id, 40); if (alive) versions = loaded; }
-    catch { /* Der Kern ist Beiwerk; Fehler zeigt "Versionen und Verlauf". */ }
+  async function loadVersions(limit = 40) {
+    try { const loaded = await api.noteVersions(note.vaultId, note.id, limit); if (alive) versions = loaded; }
+    catch { /* Der Kern ist Beiwerk; die Notiz selbst bleibt lesbar. */ }
   }
   $effect(() => { if (isWide && content && note.noteLevel !== 101) void loadVersions(); });
+  async function showOlder() {
+    if (versions && versions.versions.length < versions.total) await loadVersions(500);
+    coreLimit = 500;
+  }
   function showVersion(version: NoteVersion) { restoredNotice = ""; openVersion = openVersion?.revision === version.revision ? null : version; }
   function versionRestored(changed: boolean) {
     openVersion = null;
@@ -212,7 +218,7 @@
       <details class="more-menu" bind:this={menu}><summary class="icon-button" aria-label="Weitere Aktionen" title="Mehr"><Icon name="more" size={18} /></summary>
         <div class="popover menu" role="group" aria-label="Weitere Aktionen">
           {#if onSimilar}<button class="menu-item" onclick={() => pick(onSimilar!)}>Ähnliche Notizen</button>{/if}
-          <button class="menu-item" aria-expanded={showHistory} onclick={() => pick(toggleHistory)}>Versionen und Verlauf</button>
+          <button class="menu-item" aria-expanded={showHistory} onclick={() => pick(toggleHistory)}>{isWide ? "Protokoll" : "Versionen und Verlauf"}</button>
           {#if permissions.includes("WRITE")}<button class="menu-item" disabled={saving || busy} onclick={() => pick(() => { newPath = note.path; renaming = true; })}>Umbenennen / verschieben</button>{/if}
           <button class="menu-item" disabled={!content || loading} onclick={() => pick(() => downloadNote(note.path, draft))}>Als Markdown herunterladen</button>
           <button class="menu-item" disabled={loading || saving || busy} onclick={() => pick(load)}>Neu laden</button>
@@ -234,7 +240,7 @@
   {:else if content}
     {#if openVersion}
       {@const label = describeVersion(openVersion)}
-      <section class="old-version" aria-label="Frühere Version"><header><p>{label.who}, {label.when}</p><button class="secondary" onclick={() => openVersion = null}>Zum aktuellen Text</button></header>
+      <section class="old-version" aria-label="Frühere Version"><header {@attach reveal("nearest")}><p>{label.who}, {label.when}</p><button class="secondary" onclick={() => openVersion = null}>Zum aktuellen Text</button></header>
         <VersionDetail {note} version={openVersion} current={openVersion.revision === versions?.versions[0]?.revision} {writable} {dirty} onRestored={versionRestored} /></section>
     {:else if mode === "edit"}
       <div class="writing"><textarea id="note-body" aria-label="Markdown-Inhalt" spellcheck="true" bind:value={draft} disabled={saving || busy} placeholder="Deine Notiz beginnt hier…"></textarea></div>
@@ -243,10 +249,10 @@
     {/if}
     <footer class="document-footer"><span>{words.toLocaleString("de-DE")} {words === 1 ? "Wort" : "Wörter"}</span>{#if !writable}<span>Du kannst diese Notiz nur lesen</span>{/if}</footer>
   {/if}
-  {#if showHistory}<div class="history-panel"><section class="history" aria-label="Änderungsverlauf">{#if historyLoading}<Skeleton kind="list" rows={3} label="Verlauf wird geladen…" />{:else if history}<ul class="activity">{#each history.activity ? activityLines(history.activity) : [] as line}<li>{line}</li>{/each}</ul>{#if note.noteLevel !== 101}<VersionHistory {note} {writable} {dirty} onRestored={afterRestore} />{/if}<h4>Protokoll</h4>{#if history.events.length}<ol>{#each [...history.events].reverse() as event}<li><strong>{describeEvent(event)}</strong><span>{date(event.occurredAt)}</span></li>{/each}</ol>{:else}<p>Noch keine Einträge.</p>{/if}{/if}</section></div>{/if}
+  {#if showHistory}<div class="history-panel" {@attach reveal("start")}><section class="history" aria-label="Änderungsverlauf">{#if historyLoading}<Skeleton kind="list" rows={3} label="Verlauf wird geladen…" />{:else if history}<ul class="activity">{#each history.activity ? activityLines(history.activity) : [] as line}<li>{line}</li>{/each}</ul>{#if note.noteLevel !== 101 && !isWide}<VersionHistory {note} {writable} {dirty} onRestored={afterRestore} />{/if}<h4>Protokoll</h4>{#if history.events.length}<ol>{#each [...history.events].reverse() as event}<li><strong>{describeEvent(event)}</strong><span>{date(event.occurredAt)}</span></li>{/each}</ol>{:else}<p>Noch keine Einträge.</p>{/if}{/if}</section></div>{/if}
   </div>
   {#if commentsOpen && commentable}<CommentsPanel {note} bind:threads source={draft} pending={pendingAnchor} {canManage} {focusThread} error={commentsError} onClose={() => commentsOpen = false} onClearPending={() => pendingAnchor = null} />
-  {:else if isWide && versions?.versions.length}<aside class="core-rail" aria-label="Verlauf als Bohrkern"><Core vaultId={note.vaultId} list={versions} open={openVersion?.revision ?? null} onOpen={showVersion} onMore={() => { if (!showHistory) void toggleHistory(); }} /></aside>{/if}
+  {:else if isWide && versions?.versions.length}<aside class="core-rail" aria-label="Verlauf als Bohrkern"><Core vaultId={note.vaultId} list={versions} open={openVersion?.revision ?? null} limit={coreLimit} onOpen={showVersion} onMore={() => void showOlder()} /></aside>{/if}
   </div>
   {#if selection}<button class="selection-comment" style={`--x:${selection.x}px;--y:${selection.y}px`} onmousedown={(e) => e.preventDefault()} onclick={commentOnSelection}><Icon name="comment" size={16} />Kommentieren</button>{/if}
 </article>

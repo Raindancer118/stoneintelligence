@@ -38,6 +38,24 @@ describe("version history", () => {
     expect(api.noteVersion).toHaveBeenCalledWith("v1", "n1", 4);
   });
 
+  it("draws the versions as the vault's drill core and names the opened one with its full date", async () => {
+    const { container } = render(VersionHistory, { note, writable: true, dirty: false, onRestored: vi.fn() });
+
+    await fireEvent.click((await screen.findAllByRole("button", { name: /tom/ }))[0]);
+
+    expect(container.querySelectorAll(".core .slice")).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: /tom, 28\. September 2026/ })).toBeTruthy();
+  });
+
+  it("loads the older versions when asked for them", async () => {
+    vi.mocked(api.noteVersions).mockResolvedValueOnce({ ...structuredClone(list), total: 3 });
+    render(VersionHistory, { note, writable: true, dirty: false, onRestored: vi.fn() });
+
+    await fireEvent.click(await screen.findByRole("button", { name: "1 ältere Version" }));
+
+    expect(api.noteVersions).toHaveBeenLastCalledWith("v1", "n1", 500);
+  });
+
   it("restores an older version after asking, then reports back", async () => {
     vi.mocked(api.restoreVersion).mockResolvedValue({ revision: 10, changed: true });
     const restored = vi.fn();

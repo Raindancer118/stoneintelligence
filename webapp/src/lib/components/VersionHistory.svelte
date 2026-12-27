@@ -1,8 +1,9 @@
 <script lang="ts">
   import Skeleton from "./Skeleton.svelte";
-  import PersonMark from "./PersonMark.svelte";
+  import Core from "./Core.svelte";
   import VersionDetail from "./VersionDetail.svelte";
   import { api, ApiError } from "../api";
+  import { reveal } from "../reveal";
   import { describeVersion, explainVersionError, type NoteVersion, type VersionList } from "../versionText";
 
   let { note, writable, dirty, onRestored }: {
@@ -11,14 +12,14 @@
   let list = $state<VersionList | null>(null);
   let error = $state("");
   let notice = $state("");
-  let open = $state<number | null>(null);
+  let open = $state<NoteVersion | null>(null);
   let shown = $state(20);
 
   async function load(limit = 100) {
     try { list = await api.noteVersions(note.vaultId, note.id, limit); }
     catch (e) { error = e instanceof ApiError ? explainVersionError(e.status) : e instanceof Error ? e.message : String(e); }
   }
-  function toggle(version: NoteVersion) { open = open === version.revision ? null : version.revision; error = ""; notice = ""; }
+  function toggle(version: NoteVersion) { open = open?.revision === version.revision ? null : version; error = ""; notice = ""; }
   async function restored(changed: boolean) {
     notice = changed ? "Version wiederhergestellt." : "Die Notiz hatte diesen Text schon.";
     open = null;
@@ -29,6 +30,7 @@
     if (list && shown >= list.versions.length && list.versions.length < list.total) await load(500);
     shown = list ? list.versions.length : shown;
   }
+  const label = $derived(open && describeVersion(open));
   $effect(() => { void load(); });
 </script>
 
@@ -41,19 +43,14 @@
   {:else if list.versions.length === 0}
     <p class="hint">Noch keine Versionen.</p>
   {:else}
-    <ol>
-      {#each list.versions.slice(0, shown) as version, index (version.revision)}
-        {@const label = describeVersion(version)}
-        <li>
-          <button class="version" aria-expanded={open === version.revision} onclick={() => toggle(version)}>
-            <PersonMark actor={version.actor} /><strong>{label.who}{index === 0 ? ", aktueller Stand" : ""}</strong><span>{label.when}</span>
-          </button>
-          {#if open === version.revision}<VersionDetail {note} {version} current={index === 0} {writable} {dirty} onRestored={restored} />{/if}
-        </li>
-      {/each}
-    </ol>
-    {#if list.total > shown && shown < 500}
-      <button class="quiet" onclick={() => void showMore()}>{list.total - Math.min(shown, list.versions.length)} ältere Versionen zeigen</button>
+    <Core vaultId={note.vaultId} {list} open={open?.revision ?? null} limit={shown} onOpen={toggle} onMore={() => void showMore()} />
+    {#if open && label}
+      {#key open.revision}
+        <div class="opened-version" {@attach reveal("start")}>
+          <h5>{label.who}, {label.when}</h5>
+          <VersionDetail {note} version={open} current={open.revision === list.versions[0]?.revision} {writable} {dirty} onRestored={restored} />
+        </div>
+      {/key}
     {/if}
   {/if}
 </section>
