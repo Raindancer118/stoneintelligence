@@ -1,8 +1,9 @@
-import { type App, Notice, type Plugin, PluginSettingTab, Setting, setIcon } from "obsidian";
+import { type App, Notice, type Plugin, PluginSettingTab, Setting } from "obsidian";
 import { applyServer, BUILT_IN_EXCLUDED_FOLDERS, DEFAULT_SETTINGS, type StoneIntelligenceSettings, wsUrlFor } from "../settings";
 import type { VaultSummary } from "../sync/NoteApiClient";
 import type { SyncActivity } from "../sync/SyncActivity";
 import { presentStatus } from "./statusPresentation";
+import { renderStone, setStoneGap } from "./stoneArt";
 
 export interface SettingsHost {
   readonly settings: StoneIntelligenceSettings;
@@ -58,7 +59,7 @@ export class StoneIntelligenceSettingTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.addClass("stoneintelligence-settings");
+    containerEl.addClass("stoneintelligence-list");
 
     this.renderStatus(containerEl);
     this.renderAccount(containerEl);
@@ -84,19 +85,19 @@ export class StoneIntelligenceSettingTab extends PluginSettingTab {
 
   private renderStatus(containerEl: HTMLElement): void {
     const statusEl = containerEl.createDiv({ cls: "stoneintelligence-settings-status" });
+    renderStone(statusEl, this.host.settings.vaultId, 1);
+    statusEl.createDiv({ cls: "stoneintelligence-state" });
     this.fillStatus(statusEl);
   }
 
   private fillStatus(statusEl: HTMLElement): void {
     const status = presentStatus(this.host.activity, { pending: this.host.pendingCount() });
-    statusEl.empty();
-    statusEl.className = `stoneintelligence-settings-status is-${status.tone}`;
-    const icon = statusEl.createSpan({ cls: "stoneintelligence-hero-icon" });
-    setIcon(icon, status.icon);
-    icon.toggleClass("is-spinning", status.spinning);
-    const text = statusEl.createDiv();
-    text.createDiv({ cls: "stoneintelligence-hero-label", text: status.label });
-    text.createDiv({ cls: "stoneintelligence-hero-detail", text: status.tooltip });
+    setStoneGap(statusEl.querySelector<HTMLElement>(".stoneintelligence-stone")!, status.gap);
+    const text = statusEl.querySelector<HTMLElement>(".stoneintelligence-state")!;
+    text.empty();
+    text.className = `stoneintelligence-state is-${status.tone}`;
+    text.createDiv({ cls: "stoneintelligence-state-label", text: status.label });
+    text.createDiv({ cls: "stoneintelligence-state-detail", text: status.tooltip });
   }
 
   private renderAccount(containerEl: HTMLElement): void {

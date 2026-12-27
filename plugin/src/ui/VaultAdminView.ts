@@ -9,6 +9,7 @@ import {
 } from "../sync/NoteApiClient";
 import { confirmAction } from "./ConfirmModal";
 import { idpLinkText, personLabel } from "./peopleText";
+import { markPerson } from "./stoneArt";
 
 export const VIEW_TYPE_VAULT_ADMIN = "stoneintelligence-vault-admin";
 
@@ -24,15 +25,16 @@ export interface VaultAdminHost {
   selectiveSyncChanged(enabled: boolean): void;
 }
 
-export type Tab = "members" | "groups" | "roles" | "invitations" | "devices" | "ai" | "log";
+export type Tab = "members" | "groups" | "roles" | "invitations" | "devices" | "ai" | "log" | "settings";
 const TABS: { id: Tab; label: string }[] = [
   { id: "members", label: "Mitglieder" },
   { id: "groups", label: "Gruppen" },
   { id: "roles", label: "Rollen" },
   { id: "invitations", label: "Einladungen" },
-  { id: "devices", label: "Geräte und Plugins" },
+  { id: "devices", label: "Geräte" },
   { id: "ai", label: "KI" },
   { id: "log", label: "Protokoll" },
+  { id: "settings", label: "Einstellungen" },
 ];
 const ALL: Permission[] = ["READ", "WRITE", "CREATE", "DELETE", "MANAGE"];
 const WORD: Record<Permission, string> = { READ: "Lesen", WRITE: "Bearbeiten", CREATE: "Anlegen", DELETE: "Löschen", MANAGE: "Verwalten" };
@@ -80,7 +82,7 @@ export class VaultAdminView extends ItemView {
   }
 
   async onOpen(): Promise<void> {
-    this.contentEl.addClass("stoneintelligence-admin");
+    this.contentEl.addClass("stoneintelligence-admin", "stoneintelligence-list");
     await this.reload();
   }
 
@@ -173,39 +175,16 @@ export class VaultAdminView extends ItemView {
   private render(): void {
     const root = this.contentEl;
     root.empty();
-    root.createEl("h3", { text: this.host.vaultName() ?? "Vault" });
-    if (this.manage) {
-      let name = this.host.vaultName() ?? "";
-      new Setting(root).setName("Name des Vaults")
-        .addText((text) => text.setValue(name).onChange((value) => (name = value)))
-        .addButton((button) => button.setButtonText("Umbenennen").setDisabled(this.busy).onClick(() => {
-          if (name.trim()) {
-            void this.run(async (api, vaultId) => {
-              const renamed = await api.renameVault(vaultId, name.trim());
-              this.host.vaultRenamed(renamed.name);
-            }, `Der Vault heißt jetzt „${name.trim()}“.`);
-          }
-        }));
-      new Setting(root).setName("Nur Arbeitsbereiche synchronisieren")
-        .setDesc("Für große Vaults: Jedes Gerät lädt nur die Ordner, die seine Person wählt, statt des ganzen Vaults. Einzelne Geräte können es trotzdem umstellen.")
-        .addToggle((toggle) => toggle.setValue(this.host.selectiveSync()).setDisabled(this.busy).onChange((enabled) => {
-          void this.run(async (api, vaultId) => {
-            const updated = await api.setSelectiveSync(vaultId, enabled);
-            this.host.selectiveSyncChanged(updated.selectiveSync ?? enabled);
-          }, enabled ? "Geräte synchronisieren jetzt nur ihre Arbeitsbereiche." : "Geräte synchronisieren wieder den ganzen Vault.");
-        }));
-    }
-    if (this.manage && this.retention !== undefined) {
-      this.renderRetention(root, this.retention);
-    }
+    root.createDiv({ cls: "stoneintelligence-vault-name", text: this.host.vaultName() ?? "Vault" });
     const tabs = root.createDiv({ cls: "stoneintelligence-admin-tabs" });
     for (const tab of TABS) {
-      if ((tab.id === "invitations" && !this.manage) || (tab.id === "devices" && !this.policy)) {
+      if (((tab.id === "invitations" || tab.id === "settings") && !this.manage) || (tab.id === "devices" && !this.policy)) {
         continue;
       }
-      const button = tabs.createEl("button", { text: tab.label, cls: tab.id === this.tab ? "mod-cta" : "" });
+      const button = tabs.createEl("button", { text: tab.label, attr: { "aria-pressed": String(tab.id === this.tab) } });
       button.onclick = () => {
         this.tab = tab.id;
+        this.message = "";
         this.render();
       };
     }
@@ -238,20 +217,49 @@ export class VaultAdminView extends ItemView {
       case "log":
         this.renderLog(body);
         break;
+      case "settings":
+        this.renderSettings(body);
+        break;
     }
     this.scheduleJobRefresh();
   }
 
+  private renderSettings(root: HTMLElement): void {
+    let name = this.host.vaultName() ?? "";
+    new Setting(root).setName("Name des Vaults")
+      .addText((text) => text.setValue(name).onChange((value) => (name = value)))
+      .addButton((button) => button.setButtonText("Umbenennen").setDisabled(this.busy).onClick(() => {
+        if (name.trim()) {
+          void this.run(async (api, vaultId) => {
+            const renamed = await api.renameVault(vaultId, name.trim());
+            this.host.vaultRenamed(renamed.name);
+          }, `Der Vault heißt jetzt „${name.trim()}“.`);
+        }
+      }));
+    new Setting(root).setName("Nur Arbeitsbereiche synchronisieren")
+      .setDesc("Für große Vaults: Jedes Gerät lädt nur die Ordner, die seine Person wählt, statt des ganzen Vaults. Einzelne Geräte können es trotzdem umstellen.")
+      .addToggle((toggle) => toggle.setValue(this.host.selectiveSync()).setDisabled(this.busy).onChange((enabled) => {
+        void this.run(async (api, vaultId) => {
+          const updated = await api.setSelectiveSync(vaultId, enabled);
+          this.host.selectiveSyncChanged(updated.selectiveSync ?? enabled);
+        }, enabled ? "Geräte synchronisieren jetzt nur ihre Arbeitsbereiche." : "Geräte synchronisieren wieder den ganzen Vault.");
+      }));
+    if (this.retention !== undefined) {
+      this.renderRetention(root, this.retention);
+    }
+  }
+
   private renderMembers(root: HTMLElement): void {
     if (this.manage) {
-      new Setting(root).setName("Jemanden dazuholen")
+      new Setting(root).setClass("stoneintelligence-lead-action")
         .addButton((button) => button.setButtonText("Mitbearbeiter einladen").setCta().onClick(() => this.host.openInvite()));
     }
     const me = this.host.accountName();
     for (const member of this.members) {
       const label = personLabel(member.subject, member.displayName);
       const row = new Setting(root).setName(member.subject === me ? `${label} (du)` : label)
-        .setDesc(`${permissionsLabel(member.permissions)}${member.groups.length ? ` · ${member.groups.map((g) => g.name).join(", ")}` : ""}`);
+        .setDesc(`${permissionsLabel(member.permissions)}${member.groups.length ? `, in ${member.groups.map((g) => g.name).join(", ")}` : ""}`);
+      markPerson(row, member.subject);
       if (member.subject === me) {
         row.addButton((button) => button.setButtonText("Vault verlassen").setWarning().setDisabled(this.busy).onClick(async () => {
           if (await confirmAction(this.app, "Vault verlassen?", "Du verlierst den Zugriff auf alle Notizen dieses Vaults, bis dich jemand wieder einlädt.", "Verlassen")) {
@@ -281,11 +289,11 @@ export class VaultAdminView extends ItemView {
     }
     for (const group of this.groups) {
       root.createEl("h4", { text: group.name });
-      const roleNames = this.roles.filter((role) => group.roleIds.includes(role.id)).map((role) => role.name);
-      new Setting(root).setName("Rollen").setDesc(roleNames.length ? roleNames.join(", ") : "keine");
       const linkText = idpLinkText({ idpGroup: group.idpGroup ?? null, idpMemberCount: group.idpMemberCount ?? null });
       const nameOf = (subject: string) => personLabel(subject, group.memberNames?.[subject]);
       if (!this.manage) {
+        const roleNames = this.roles.filter((role) => group.roleIds.includes(role.id)).map((role) => role.name);
+        new Setting(root).setName("Rollen").setDesc(roleNames.length ? roleNames.join(", ") : "keine");
         if (linkText) {
           new Setting(root).setName("Identitätsanbieter").setDesc(linkText);
         }
@@ -302,7 +310,7 @@ export class VaultAdminView extends ItemView {
           }));
       }
       for (const subject of group.memberSubjects) {
-        new Setting(root).setName(nameOf(subject)).setDesc("Mitglied")
+        markPerson(new Setting(root).setName(nameOf(subject)), subject)
           .addExtraButton((button) => button.setIcon("x").setTooltip("Aus der Gruppe nehmen").setDisabled(this.busy)
             .onClick(() => void this.run((api, vaultId) => api.removeGroupMember(vaultId, group.id, subject), `${subject} ist nicht mehr in „${group.name}“.`)));
       }
@@ -365,29 +373,23 @@ export class VaultAdminView extends ItemView {
       let name = "";
       const chosen = new Set<Permission>(["READ"]);
       const create = new Setting(root).setName("Neue Rolle").addText((text) => text.setPlaceholder("z. B. Redaktion").onChange((value) => (name = value)));
-      for (const permission of ALL) {
-        create.addToggle((toggle) => toggle.setTooltip(WORD[permission]).setValue(chosen.has(permission))
-          .onChange((on) => (on ? chosen.add(permission) : chosen.delete(permission))));
-      }
       create.addButton((button) => button.setButtonText("Anlegen").setDisabled(this.busy).onClick(() => {
-        if (name.trim()) {
+        if (name.trim() && chosen.size > 0) {
           void this.run((api, vaultId) => api.createRole(vaultId, name.trim(), [...chosen]), `Rolle „${name.trim()}“ angelegt.`);
         }
       }));
-      root.createEl("p", { cls: "setting-item-description", text: `Schalter in dieser Reihenfolge: ${ALL.map((p) => WORD[p]).join(", ")}.` });
+      this.permissionBoxes(create, chosen, (permission, on) => (on ? chosen.add(permission) : chosen.delete(permission)));
     }
     for (const role of this.roles) {
-      const row = new Setting(root).setName(role.name).setDesc(permissionsLabel(role.permissions));
+      const row = new Setting(root).setName(role.name);
       if (!this.manage) {
+        row.setDesc(permissionsLabel(role.permissions));
         continue;
       }
-      for (const permission of ALL) {
-        row.addToggle((toggle) => toggle.setTooltip(WORD[permission]).setValue(role.permissions.includes(permission)).setDisabled(this.busy)
-          .onChange((on) => {
-            const next = on ? [...role.permissions, permission] : role.permissions.filter((p) => p !== permission);
-            void this.run((api, vaultId) => api.updateRole(vaultId, role.id, null, next), `Rolle „${role.name}“: ${permissionsLabel(next)}.`);
-          }));
-      }
+      this.permissionBoxes(row, new Set(role.permissions), (permission, on) => {
+        const next = on ? [...role.permissions, permission] : role.permissions.filter((p) => p !== permission);
+        void this.run((api, vaultId) => api.updateRole(vaultId, role.id, null, next), `Rolle „${role.name}“: ${permissionsLabel(next)}.`);
+      });
       row.addExtraButton((button) => button.setIcon("trash").setTooltip("Rolle löschen").setDisabled(this.busy).onClick(async () => {
         if (await confirmAction(this.app, `Rolle „${role.name}“ löschen?`, "Gruppen mit dieser Rolle verlieren deren Rechte.", "Löschen")) {
           await this.run((api, vaultId) => api.deleteRole(vaultId, role.id), `Rolle „${role.name}“ gelöscht.`);
@@ -396,15 +398,29 @@ export class VaultAdminView extends ItemView {
     }
   }
 
+  /** Fünf beschriftete Kästchen unter dem Rollennamen. */
+  private permissionBoxes(row: Setting, checked: ReadonlySet<Permission>, onChange: (permission: Permission, on: boolean) => void): void {
+    row.settingEl.addClass("stoneintelligence-role");
+    const list = row.infoEl.createDiv({ cls: "stoneintelligence-permissions" });
+    for (const permission of ALL) {
+      const label = list.createEl("label");
+      const box = label.createEl("input", { type: "checkbox" });
+      box.checked = checked.has(permission);
+      box.disabled = this.busy;
+      box.addEventListener("change", () => onChange(permission, box.checked));
+      label.appendText(WORD[permission]);
+    }
+  }
+
   private renderInvitations(root: HTMLElement): void {
-    new Setting(root).setName("Neue Einladung")
+    new Setting(root).setClass("stoneintelligence-lead-action")
       .addButton((button) => button.setButtonText("Mitbearbeiter einladen").setCta().onClick(() => this.host.openInvite()));
     if (this.invitations.length === 0) {
       root.createEl("p", { cls: "setting-item-description", text: "Keine offenen Einladungen." });
     }
     for (const invitation of this.invitations) {
       new Setting(root).setName(invitation.email)
-        .setDesc(`${invitation.access === "READ" ? "lesen" : "bearbeiten"} · gültig bis ${formatDate(invitation.expiresAt)}`)
+        .setDesc(`${invitation.access === "READ" ? "lesen" : "bearbeiten"}, gültig bis ${formatDate(invitation.expiresAt)}`)
         .addButton((button) => button.setButtonText("Zurückziehen").setDisabled(this.busy)
           .onClick(() => void this.run((api, vaultId) => api.revokeInvitation(vaultId, invitation.id), `Einladung an ${invitation.email} zurückgezogen.`)));
     }
@@ -513,7 +529,7 @@ export class VaultAdminView extends ItemView {
       root.createEl("p", { cls: "setting-item-description", text: "Noch kein Gerät hat sich gemeldet." });
     }
     for (const device of this.devices) {
-      const row = new Setting(root).setName(`${device.name} – ${deviceStatusText(device)}`).setDesc(deviceLine(device));
+      const row = new Setting(root).setName(`${device.name}: ${deviceStatusText(device)}`).setDesc(deviceLine(device));
       if (device.revoked || device.wipePending) {
         row.addButton((button) => button.setButtonText("Wieder zulassen").setDisabled(this.busy)
           .onClick(() => void this.run((api, vaultId) => api.reinstateDevice(vaultId, device.deviceId), `„${device.name}“ ist wieder zugelassen.`)));
@@ -544,7 +560,7 @@ export class VaultAdminView extends ItemView {
       root.createEl("p", { cls: "setting-item-description", text: "Noch keine KI-Aufträge." });
     }
     for (const job of this.jobs) {
-      const row = new Setting(root).setName(job.fileName).setDesc(`${jobStatusText(job)} · ${job.requestedBy} · ${formatDate(job.createdAt)}`);
+      const row = new Setting(root).setName(job.fileName).setDesc(`${jobStatusText(job)}, ${job.requestedBy}, ${formatDate(job.createdAt)}`);
       if (canCancel(job)) {
         row.addButton((button) => button.setButtonText("Abbrechen").setDisabled(this.busy).onClick(async () => {
           const running = job.status === "RUNNING";
@@ -572,8 +588,8 @@ export class VaultAdminView extends ItemView {
     const list = root.createEl("ol", { cls: "stoneintelligence-history-events" });
     for (const event of this.log) {
       const item = list.createEl("li");
-      item.createEl("span", { cls: "stoneintelligence-history-when", text: formatDate(event.occurredAt) });
       item.createEl("span", { text: describeEvent(event) });
+      item.createEl("span", { cls: "stoneintelligence-history-when", text: formatDate(event.occurredAt) });
     }
   }
 }

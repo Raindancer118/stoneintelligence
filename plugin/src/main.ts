@@ -70,7 +70,8 @@ import { FetchFromVaultModal } from "./ui/FetchFromVaultModal";
 import { confirmAction } from "./ui/ConfirmModal";
 import { ServerMirror } from "./sync/serverMirror";
 import { effectiveScope, inScope, isAreasMode, outOfScope, scopeKey } from "./sync/workAreas";
-import { presentStatus, type StatusPresentation } from "./ui/statusPresentation";
+import { presentStatus, type StatusPresentation, STONE_WHOLE } from "./ui/statusPresentation";
+import { registerStoneIcons } from "./ui/stoneIcons";
 import { type Collaborator, type LiveNote, StatusView, VIEW_TYPE_STATUS } from "./ui/StatusView";
 import { debugLog } from "./debugLog";
 
@@ -335,6 +336,7 @@ export default class StoneIntelligencePlugin extends Plugin {
       this.openAiChanges();
     });
     this.addSettingTab(new StoneIntelligenceSettingTab(this.app, this, this));
+    registerStoneIcons();
     this.registerView(VIEW_TYPE_STATUS, (leaf) => new StatusView(leaf, this));
     this.registerView(VIEW_TYPE_VAULT_ADMIN, (leaf) => new VaultAdminView(leaf, {
       api: () => this.noteApiClient,
@@ -365,7 +367,7 @@ export default class StoneIntelligencePlugin extends Plugin {
     }));
     this.registerInterval(window.setInterval(() => void this.checkMentions(), MENTION_POLL_MS));
     window.setTimeout(() => void this.checkMentions(), 8_000);
-    this.addRibbonIcon("refresh-cw", "StoneIntelligence-Sync", () => void this.activateStatusView());
+    this.addRibbonIcon(STONE_WHOLE, "StoneIntelligence-Sync", () => void this.activateStatusView());
     this.setupStatusBar();
     this.registerCommands();
     this.registerFileMenu();
@@ -746,6 +748,7 @@ export default class StoneIntelligencePlugin extends Plugin {
       .filter((file) => isSyncablePath(file.path) && !isExcluded(file.path, this.settings.excludedFolders))
       .filter((file) => !knownState?.noteIds[file.path]).length;
     new ConnectVaultModal(this.app, {
+      vaultId: link.vaultId,
       vaultName: displayName,
       thisVaultName: this.app.vault.getName(),
       localNoteCount,
@@ -920,9 +923,8 @@ export default class StoneIntelligencePlugin extends Plugin {
     this.statusBarEl.className = `status-bar-item plugin-stoneintelligence stoneintelligence-status-bar mod-clickable is-${status.tone}`;
     const icon = this.statusBarEl.createSpan({ cls: "stoneintelligence-status-icon" });
     setIcon(icon, status.icon);
-    icon.toggleClass("is-spinning", status.spinning);
     this.statusBarEl.createSpan({ text: status.label });
-    this.statusBarEl.setAttr("aria-label", status.tooltip);
+    this.statusBarEl.setAttr("aria-label", `StoneIntelligence: ${status.label}. ${status.tooltip}`);
     this.statusBarEl.setAttr("data-tooltip-position", "top");
   }
 
@@ -977,6 +979,10 @@ export default class StoneIntelligencePlugin extends Plugin {
 
   pendingCount(): number {
     return this.settings.vaultId ? this.vaultState().pendingOps.length : 0;
+  }
+
+  vaultId(): string | null {
+    return this.settings.vaultId || null;
   }
 
   linkedCount(): number {

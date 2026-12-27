@@ -25,7 +25,7 @@ export function aiChangeSummary(view: AiChangeSetView): string {
   if (view.changeSet.revertedAt) {
     parts.push("rückgängig gemacht");
   }
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 /** Laeufe, die die geoeffnete Notiz geschrieben oder geaendert haben, zuerst - sonst neueste zuerst. */

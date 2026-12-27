@@ -1,4 +1,35 @@
-/* StoneIntelligence – nutzt ausschliesslich Obsidian-Variablen, damit jedes Theme greift. */
+/* StoneIntelligence: Farben, Schrift und Abstände kommen aus Obsidian, damit jedes Theme greift.
+   Eigen ist nur der Stein des Vaults. */
+
+/* Der Stein: ganz, wenn alle denselben Stand haben, sonst entlang der Schnittkurve gespalten. */
+.stoneintelligence-stone {
+  --si-gap: 0;
+  position: relative;
+  overflow: hidden;
+  background: var(--background-primary);
+}
+.stoneintelligence-stone > div {
+  position: absolute;
+  inset: 0;
+  background: var(--si-stone-image) center / cover;
+  transition: transform 400ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.stoneintelligence-stone.is-split > div:first-child { visibility: hidden; }
+.stoneintelligence-stone > div:nth-child(2) { transform: translateX(calc(var(--si-gap) * -9px)); }
+.stoneintelligence-stone > div:nth-child(3) { transform: translateX(calc(var(--si-gap) * 9px)); }
+
+.stoneintelligence-initial {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-s);
+  color: #fff;
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  line-height: 1;
+}
 
 /* Statusleiste */
 .stoneintelligence-status-bar,
@@ -7,545 +38,324 @@
   align-items: center;
   gap: var(--size-4-1);
 }
-
-.stoneintelligence-status-icon {
-  display: inline-flex;
-}
-
-.stoneintelligence-status-icon svg {
-  width: var(--icon-xs);
-  height: var(--icon-xs);
-}
-
-.stoneintelligence-status-bar.is-warning {
-  color: var(--text-warning);
-}
-
-.stoneintelligence-status-bar.is-error {
-  color: var(--text-error);
-}
-
-.is-spinning svg {
-  animation: stoneintelligence-spin 1.2s linear infinite;
-}
-
-@keyframes stoneintelligence-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .is-spinning svg {
-    animation: none;
-  }
-}
+.stoneintelligence-status-icon { display: inline-flex; }
+.stoneintelligence-status-icon svg { width: 14px; height: 14px; }
+.stoneintelligence-status-bar.is-warning { color: var(--text-warning); }
+.stoneintelligence-status-bar.is-error { color: var(--text-error); }
 
 /* Seitenleiste */
-.stoneintelligence-panel {
-  padding: var(--size-4-3) var(--size-4-3) var(--size-4-6);
+.workspace-leaf-content .view-content.stoneintelligence-panel { padding: 0; }
+.stoneintelligence-slab .stoneintelligence-stone { height: 104px; }
+.stoneintelligence-panel-body {
   display: flex;
   flex-direction: column;
-  gap: var(--size-4-4);
+  gap: var(--size-4-5);
+  padding: var(--size-4-4) var(--size-4-4) var(--size-4-8);
 }
-
-.stoneintelligence-hero,
-.stoneintelligence-settings-status {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--size-4-3);
-}
-
-.stoneintelligence-hero-icon {
-  display: inline-flex;
-  flex-shrink: 0;
-  color: var(--text-success);
-  padding-top: 2px;
-}
-
-.stoneintelligence-hero-icon svg {
-  width: var(--icon-l);
-  height: var(--icon-l);
-}
-
-.is-muted .stoneintelligence-hero-icon {
-  color: var(--text-muted);
-}
-
-.is-warning .stoneintelligence-hero-icon {
-  color: var(--text-warning);
-}
-
-.is-error .stoneintelligence-hero-icon {
-  color: var(--text-error);
-}
-
-.stoneintelligence-hero-label {
+.stoneintelligence-vault-name {
+  color: var(--text-normal);
+  font-size: var(--font-ui-larger);
   font-weight: var(--font-semibold);
-  font-size: var(--font-ui-medium);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
 }
-
-.stoneintelligence-hero-detail {
+.stoneintelligence-state-label { margin-top: var(--size-4-1); font-size: var(--font-ui-small); }
+.is-warning > .stoneintelligence-state-label { color: var(--text-warning); }
+.is-error > .stoneintelligence-state-label { color: var(--text-error); }
+.stoneintelligence-state-detail {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
   line-height: var(--line-height-tight);
-  margin-top: 2px;
 }
-
 .stoneintelligence-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--size-4-2);
-}
-
-.stoneintelligence-actions button {
-  display: inline-flex;
   align-items: center;
   gap: var(--size-4-1);
+  margin-top: calc(-1 * var(--size-4-2));
 }
-
-.stoneintelligence-button-icon {
-  display: inline-flex;
-}
-
-.stoneintelligence-button-icon svg {
-  width: var(--icon-xs);
-  height: var(--icon-xs);
-}
-
+.stoneintelligence-actions > button:not(.clickable-icon) { margin-inline-end: var(--size-4-1); }
 .stoneintelligence-section-title {
-  font-size: var(--font-ui-smaller);
-  font-weight: var(--font-semibold);
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   margin-bottom: var(--size-4-1);
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
 }
-
 .stoneintelligence-row {
-  padding: var(--size-4-1) var(--size-4-2);
   margin: 0 calc(-1 * var(--size-4-2));
+  padding: var(--size-4-1) var(--size-4-2);
   border-radius: var(--radius-s);
 }
-
-.stoneintelligence-row:hover {
-  background: var(--background-modifier-hover);
-}
-
+.stoneintelligence-row:hover { background: var(--background-modifier-hover); }
 .stoneintelligence-row-head {
   display: flex;
   align-items: center;
   gap: var(--size-4-2);
   min-width: 0;
 }
-
-.stoneintelligence-row-icon {
-  display: inline-flex;
-  color: var(--text-faint);
-  flex-shrink: 0;
-}
-
-.stoneintelligence-row-icon svg {
-  width: var(--icon-xs);
-  height: var(--icon-xs);
-}
-
-.stoneintelligence-row.is-problem .stoneintelligence-row-icon {
-  color: var(--text-warning);
-}
-
-.stoneintelligence-row-name {
-  color: var(--text-normal);
-  text-decoration: none;
+.stoneintelligence-row-icon { display: inline-flex; flex: none; color: var(--text-muted); }
+.stoneintelligence-row-icon svg { width: 14px; height: 14px; }
+.is-problem .stoneintelligence-row-icon { color: var(--text-warning); }
+.stoneintelligence-row-name,
+.stoneintelligence-row-name:hover {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-ui-small);
 }
-
-.stoneintelligence-row-name:hover {
-  text-decoration: underline;
-}
-
-.stoneintelligence-row-detail {
-  color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
-  padding-left: calc(var(--icon-xs) + var(--size-4-2));
-}
-
-.stoneintelligence-row-actions {
-  display: flex;
-  gap: var(--size-4-2);
-  padding: var(--size-4-1) 0 0 calc(var(--icon-xs) + var(--size-4-2));
-}
-
-.stoneintelligence-conflict p {
-  color: var(--text-muted);
-}
-
-.stoneintelligence-people {
-  display: flex;
-  gap: var(--size-2-2);
-  padding-left: calc(var(--icon-xs) + var(--size-4-2));
-  margin-top: 2px;
-}
-
-.stoneintelligence-people {
-  flex-wrap: wrap;
-}
-
+.stoneintelligence-row-when { flex: none; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.stoneintelligence-row-detail,
+.stoneintelligence-people,
+.stoneintelligence-row-actions { padding-inline-start: calc(14px + var(--size-4-2)); }
+.stoneintelligence-row-detail { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.stoneintelligence-row-actions { display: flex; flex-wrap: wrap; gap: var(--size-4-2); padding-top: var(--size-4-2); }
+.stoneintelligence-people { display: flex; flex-wrap: wrap; gap: var(--size-2-1) var(--size-4-3); }
 .stoneintelligence-person {
-  --si-person-color: var(--interactive-accent);
   display: inline-flex;
   align-items: center;
-  gap: var(--size-2-2);
-  padding: 1px var(--size-4-2) 1px var(--size-2-3);
-  border-radius: var(--radius-l);
-  background: var(--background-modifier-hover);
+  gap: var(--size-2-3);
+  font-size: var(--font-ui-smaller);
+}
+.stoneintelligence-muted,
+.stoneintelligence-footer { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.stoneintelligence-footer { display: grid; justify-items: start; gap: var(--size-2-1); }
+
+/* Dateibaum: Schloss und Freigabe als Linien-Icon */
+[data-stoneintelligence-access]::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-inline-start: var(--size-4-1);
+  background: var(--text-faint);
+  -webkit-mask: var(--si-access) center / contain no-repeat;
+  mask: var(--si-access) center / contain no-repeat;
+}
+[data-stoneintelligence-access="readonly"] {
+  --si-access: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E");
+}
+[data-stoneintelligence-access="shared"] {
+  --si-access: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E");
+}
+.stoneintelligence-readonly-panel {
+  padding: var(--size-4-1) var(--size-4-3);
+  background: var(--background-secondary);
   color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
-}
-
-.stoneintelligence-person-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--si-person-color);
-}
-
-.stoneintelligence-muted {
-  color: var(--text-faint);
-  font-size: var(--font-ui-smaller);
-}
-
-.stoneintelligence-footer {
-  border-top: 1px solid var(--background-modifier-border);
-  padding-top: var(--size-4-3);
-  color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  font-size: var(--font-ui-small);
 }
 
 /* Einstellungen */
 .stoneintelligence-settings-status {
-  padding: var(--size-4-3);
-  margin-bottom: var(--size-4-4);
-  border-radius: var(--radius-m);
-  background: var(--background-secondary);
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-4);
+  margin-bottom: var(--size-4-6);
 }
+.stoneintelligence-settings-status .stoneintelligence-stone { flex: none; width: 128px; height: 64px; }
+.stoneintelligence-settings-status .stoneintelligence-state-label { margin-top: 0; font-size: var(--font-ui-medium); font-weight: var(--font-semibold); }
+.stoneintelligence-advanced { margin-top: var(--size-4-6); }
+.stoneintelligence-advanced > summary { padding: var(--size-4-2) 0; color: var(--text-muted); font-size: var(--font-ui-small); cursor: pointer; }
 
-.stoneintelligence-advanced {
-  margin-top: var(--size-4-6);
+/* Meldungen in Dialogen */
+.stoneintelligence-invite-message { color: var(--text-success); }
+.stoneintelligence-invite-error,
+.stoneintelligence-connect-warning { color: var(--text-warning); }
+.stoneintelligence-invite-error { color: var(--text-error); }
+.stoneintelligence-invite-heading { margin: var(--size-4-6) 0 0; font-size: var(--font-ui-medium); font-weight: var(--font-semibold); }
+
+/* Menschen */
+.stoneintelligence-person-name { display: flex; align-items: center; gap: var(--size-4-2); }
+
+/* Verbinden */
+.stoneintelligence-connect .stoneintelligence-stone { height: 120px; margin-bottom: var(--size-4-4); }
+.stoneintelligence-connect-option { padding: var(--size-4-3) 0; border-top: var(--border-width) solid var(--background-modifier-border); }
+.stoneintelligence-connect-option h4 { margin: 0 0 var(--size-4-1); }
+.stoneintelligence-connect-option p { margin: var(--size-4-1) 0; }
+.stoneintelligence-connect-path-row { display: flex; gap: var(--size-4-2); margin: var(--size-4-2) 0; }
+.stoneintelligence-connect-path { flex: 1; min-width: 0; }
+
+/* KI-Änderungen an der offenen Notiz */
+.stoneintelligence-ai-active { background: var(--background-modifier-hover); padding-inline: var(--size-4-3); border-radius: var(--radius-s); }
+
+/* Zeilen als Liste: Obsidian zeichnet sonst um jede einzelne eine Karte. Wird es schmal, rutscht das
+   Bedienelement unter die Beschriftung, statt sie zu verdrängen. */
+.stoneintelligence-list .setting-item {
+  flex-wrap: wrap;
+  gap: var(--size-4-2) var(--size-4-4);
+  margin: 0;
+  padding: var(--size-4-3) 0;
+  border: 0;
+  border-top: var(--border-width) solid var(--background-modifier-border);
+  border-radius: 0;
+  background: none;
 }
-
-.stoneintelligence-advanced > summary {
-  cursor: pointer;
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
-  padding: var(--size-4-2) 0;
+.stoneintelligence-list .setting-item-info {
+  flex: 1 1 200px;
+  margin: 0;
 }
-
-/* Einladen */
-.stoneintelligence-invite-message {
-  color: var(--text-success);
+.stoneintelligence-list .setting-item-control {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
 }
-
-.stoneintelligence-invite-error {
+:is(h4, p, .setting-item-heading, .stoneintelligence-settings-status) + .setting-item,
+.stoneintelligence-list > .setting-item:first-child,
+.stoneintelligence-admin > div > .setting-item:first-child,
+.stoneintelligence-list .setting-item.setting-item-heading { border-top: 0; }
+.stoneintelligence-list .setting-item.setting-item-heading { margin-top: var(--size-4-6); padding-bottom: var(--size-4-1); }
+.stoneintelligence-list .setting-item-control:has(> textarea) { flex-basis: 100%; }
+.stoneintelligence-list .setting-item-control > textarea { flex: 1; min-width: 0; resize: vertical; }
+/* Die Warnung steht im Dialog danach, in der Liste genügt die Farbe. */
+.stoneintelligence-list .setting-item button:is(.mod-warning, .mod-destructive) {
+  --text-color: var(--text-error);
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
   color: var(--text-error);
 }
+.stoneintelligence-list .setting-item button:is(.mod-warning, .mod-destructive):hover { text-decoration: underline; text-underline-offset: 3px; }
 
-.stoneintelligence-invite-heading {
-  margin: var(--size-4-4) 0 0;
-  font-size: var(--font-ui-small);
-  color: var(--text-muted);
-}
-
-/* Verbinden-Dialog */
-.stoneintelligence-connect-warning {
-  color: var(--text-warning);
-}
-
-.stoneintelligence-connect-option {
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-m);
-  padding: 0.25em 1em 0.75em;
-  margin-bottom: 0.75em;
-}
-
-.stoneintelligence-connect-option h4 {
-  margin: 0.6em 0 0.2em;
-}
-
-.stoneintelligence-connect-option p {
-  margin: 0.3em 0;
-}
-
-.stoneintelligence-connect-path-row {
-  display: flex;
-  gap: 0.5em;
-}
-
-.stoneintelligence-connect-path {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--font-monospace);
-  font-size: var(--font-ui-small);
-}
-
-.stoneintelligence-ai-active {
-  border-left: 3px solid var(--interactive-accent);
-  padding-left: 0.75em;
-}
-
-/* Rechte je Eintrag (ADR 0011): Kennzeichen im Dateibaum, Hinweis im gesperrten Editor */
-[data-stoneintelligence-access]::after {
-  margin-inline-start: var(--size-4-1);
-  color: var(--text-faint);
-  font-size: var(--font-ui-smaller);
-}
-
-[data-stoneintelligence-access="readonly"]::after {
-  content: "🔒";
-}
-
-[data-stoneintelligence-access="shared"]::after {
-  content: "👥";
-}
-
-.stoneintelligence-readonly-panel {
-  padding: var(--size-4-1) var(--size-4-3);
-  background-color: var(--background-secondary);
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
-  border-bottom: var(--border-width) solid var(--background-modifier-border);
-}
-
-/* Verlauf, Protokoll und Vault-Verwaltung (ADR 0011) */
-.stoneintelligence-history-summary {
-  margin: 0 0 var(--size-4-3);
-  padding-inline-start: var(--size-4-4);
-  color: var(--text-muted);
-}
-
-.stoneintelligence-history-events {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.stoneintelligence-history-events li {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-2-1);
-  padding: var(--size-4-2) 0;
-  border-top: var(--border-width) solid var(--background-modifier-border);
-}
-
-.stoneintelligence-history-when {
-  font-size: var(--font-ui-smaller);
-  color: var(--text-faint);
-}
-
+/* Verwaltung */
+.workspace-leaf-content .view-content.stoneintelligence-admin { padding-bottom: var(--size-4-16); }
+.stoneintelligence-admin > * { max-width: 760px; margin-inline: auto; }
+.stoneintelligence-admin > .stoneintelligence-vault-name { font-size: var(--h2-size); }
 .stoneintelligence-admin-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--size-4-1);
-  margin: var(--size-4-2) 0 var(--size-4-3);
+  gap: 0 var(--size-4-4);
+  margin-block: var(--size-4-2) var(--size-4-5);
 }
-
-.stoneintelligence-version {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--size-2-1);
-  width: 100%;
+.stoneintelligence-admin-tabs > button {
   height: auto;
   padding: var(--size-4-1) 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+.stoneintelligence-admin-tabs > button:hover { color: var(--text-normal); }
+.stoneintelligence-admin-tabs > button[aria-pressed="true"] { border-bottom-color: var(--text-normal); color: var(--text-normal); font-weight: var(--font-semibold); }
+.stoneintelligence-lead-action .setting-item-control { justify-content: flex-start; }
+.stoneintelligence-lead-action .setting-item-info { display: none; }
+.stoneintelligence-permissions { display: flex; flex-wrap: wrap; gap: var(--size-4-1) var(--size-4-4); margin-top: var(--size-4-2); }
+.stoneintelligence-permissions label { display: inline-flex; align-items: center; color: var(--text-muted); font-size: var(--font-ui-small); }
+
+/* Verlauf */
+.modal.stoneintelligence-history-modal { --dialog-width: 900px; }
+.stoneintelligence-history-summary { margin: 0 0 var(--size-4-5); padding: 0; list-style: none; color: var(--text-muted); font-size: var(--font-ui-small); }
+.stoneintelligence-history-events { margin: 0; padding: 0; list-style: none; }
+.stoneintelligence-history-events li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--size-4-4);
+  padding: var(--size-4-2) 0;
+  border-top: var(--border-width) solid var(--background-modifier-border);
+}
+.stoneintelligence-history-when { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.stoneintelligence-versions { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: var(--size-4-8); margin-bottom: var(--size-4-8); }
+.stoneintelligence-core { position: relative; margin: 0 0 var(--size-4-4); padding: 0; list-style: none; }
+.stoneintelligence-core > li { position: absolute; inset-inline: 0; }
+button.stoneintelligence-layer {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: var(--size-2-1) 0 0 60px;
+  border-radius: 0;
   background: none;
   box-shadow: none;
   text-align: start;
-  cursor: pointer;
-}
-
-.stoneintelligence-version[aria-expanded="true"] {
-  font-weight: var(--font-semibold);
-}
-
-.stoneintelligence-version-detail {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--size-4-2);
-}
-
-.stoneintelligence-diff {
-  width: 100%;
-  max-height: 20rem;
-  overflow: auto;
-  font-family: var(--font-monospace);
-  font-size: var(--font-ui-smaller);
-  white-space: pre-wrap;
-  border: var(--border-width) solid var(--background-modifier-border);
-  border-radius: var(--radius-s);
-}
-
-.stoneintelligence-diff > div {
-  padding: 0 var(--size-4-2);
-}
-
-.stoneintelligence-diff-removed {
-  background: rgba(var(--color-red-rgb), 0.12);
-}
-
-.stoneintelligence-diff-removed::before {
-  content: "− ";
-  color: var(--text-error);
-}
-
-.stoneintelligence-diff-added {
-  background: rgba(var(--color-green-rgb), 0.12);
-}
-
-.stoneintelligence-diff-added::before {
-  content: "+ ";
-  color: var(--text-success);
-}
-
-.stoneintelligence-diff-gap {
-  color: var(--text-faint);
-  font-style: italic;
-  text-align: center;
-}
-
-/* Kommentare (ADR 0016) */
-.stoneintelligence-comments {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-}
-.stoneintelligence-comments-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.stoneintelligence-comments-head h4 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.stoneintelligence-comments-filter {
-  font-size: var(--font-ui-smaller);
-  color: var(--text-muted);
+  line-height: 20px;
   white-space: nowrap;
 }
-.stoneintelligence-thread {
-  display: grid;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-m);
+button.stoneintelligence-layer:hover { background: none; box-shadow: none; }
+/* Alle Stücke zeigen dasselbe Foto weiter, deshalb laufen die Adern über die Schnitte. */
+.stoneintelligence-slice {
+  position: absolute;
+  inset: -6px auto 0 0;
+  width: 40px;
+  background: var(--si-stone-image) -120px 0 / 420px;
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-.stoneintelligence-thread.is-resolved {
-  background: var(--background-secondary);
-}
-.stoneintelligence-thread-quote {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  margin: 0;
-  padding: 2px 10px;
-  border-left: 2px solid var(--background-modifier-border-hover);
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
-  overflow-wrap: anywhere;
-}
-.stoneintelligence-badge {
-  padding: 0 6px;
-  border-radius: var(--radius-s);
-  background: var(--background-modifier-warning, var(--background-secondary));
-  font-size: var(--font-ui-smaller);
-}
-.stoneintelligence-comment {
-  display: grid;
-  gap: 2px;
-}
-.stoneintelligence-comment + .stoneintelligence-comment {
-  padding-top: 8px;
-  border-top: 1px solid var(--background-modifier-border);
-}
-.stoneintelligence-comment-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  color: var(--text-faint);
-  font-size: var(--font-ui-smaller);
-}
-.stoneintelligence-comment-meta strong {
-  color: var(--text-normal);
-  font-size: var(--font-ui-small);
-}
-.stoneintelligence-comment-body {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.stoneintelligence-mention {
-  padding: 0 4px;
-  border-radius: var(--radius-s);
-  background: var(--background-modifier-hover);
-  font-weight: var(--font-medium);
-}
+.stoneintelligence-layer[aria-pressed="true"] > .stoneintelligence-slice { transform: translateX(8px); }
+.stoneintelligence-layer[aria-pressed="true"] > .stoneintelligence-layer-who { font-weight: var(--font-semibold); }
+.stoneintelligence-layer-who { margin-inline-end: var(--size-4-2); }
+.stoneintelligence-version-detail { display: grid; align-content: start; justify-items: start; gap: var(--size-4-2); min-width: 0; }
+.stoneintelligence-version-detail > * { margin: 0; }
+.stoneintelligence-diff { width: 100%; max-height: 50vh; overflow: auto; font-size: var(--font-ui-small); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.stoneintelligence-diff > div { position: relative; padding: 1px var(--size-4-2) 1px var(--size-4-6); }
+.stoneintelligence-diff-removed { background: rgba(var(--color-red-rgb), 0.14); }
+.stoneintelligence-diff-added { background: rgba(var(--color-green-rgb), 0.14); }
+.stoneintelligence-diff-removed::before,
+.stoneintelligence-diff-added::before { position: absolute; inset-inline-start: var(--size-4-2); content: "+"; }
+.stoneintelligence-diff-removed::before { content: "−"; }
+.stoneintelligence-diff-gap { color: var(--text-muted); }
+
+/* Kommentare */
+.stoneintelligence-comments { display: grid; align-content: start; gap: var(--size-4-3); }
+.stoneintelligence-comments-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--size-4-3); }
+.stoneintelligence-comments-head h4 { margin: 0; overflow-wrap: anywhere; }
+.stoneintelligence-comments-filter { display: inline-flex; align-items: center; color: var(--text-muted); font-size: var(--font-ui-smaller); white-space: nowrap; }
+.stoneintelligence-comments > p { margin: 0; }
+.stoneintelligence-thread { display: grid; gap: var(--size-4-3); padding: var(--size-4-4) 0; border-top: var(--border-width) solid var(--background-modifier-border); }
+.stoneintelligence-thread > p { margin: 0; }
+.stoneintelligence-thread.is-resolved .stoneintelligence-comment-body { color: var(--text-muted); }
+.stoneintelligence-thread-quote { color: var(--text-muted); font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.stoneintelligence-thread-quote > :last-child { margin-inline-start: var(--size-4-2); }
+.stoneintelligence-badge { color: var(--text-warning); font-size: var(--font-ui-smaller); }
+.stoneintelligence-comment { display: grid; gap: var(--size-2-1); }
+.stoneintelligence-comment-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--size-4-2); color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.stoneintelligence-comment-meta strong { color: var(--text-normal); font-size: var(--font-ui-small); font-weight: var(--font-semibold); }
+.stoneintelligence-comment-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.stoneintelligence-mention { font-weight: var(--font-semibold); }
 .stoneintelligence-comment-actions,
 .stoneintelligence-thread-actions,
-.stoneintelligence-composer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+.stoneintelligence-composer-actions { display: flex; flex-wrap: wrap; gap: var(--size-4-1) var(--size-4-3); }
+.stoneintelligence-comment-actions:empty { display: none; }
+button.stoneintelligence-link {
+  height: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.stoneintelligence-composer {
-  position: relative;
-  display: grid;
-  gap: 6px;
-}
-.stoneintelligence-composer-field {
-  width: 100%;
-  resize: vertical;
-}
+button.stoneintelligence-link:hover { color: var(--text-normal); }
+.stoneintelligence-composer { position: relative; display: grid; gap: var(--size-4-2); }
+.stoneintelligence-composer-field,
+.stoneintelligence-ask-input { width: 100%; resize: vertical; }
 .stoneintelligence-mention-list {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 80px;
+  inset: 80px 0 auto;
   z-index: var(--layer-popover);
-  padding: 4px;
+  padding: var(--size-2-3);
   background: var(--background-primary);
-  border: 1px solid var(--background-modifier-border);
+  border: var(--border-width) solid var(--background-modifier-border-hover);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow-s);
 }
-.stoneintelligence-mention-option {
-  padding: 4px 8px;
-  border-radius: var(--radius-s);
-  cursor: pointer;
-}
+.stoneintelligence-mention-option { padding: var(--size-4-1) var(--size-4-2); border-radius: var(--radius-s); cursor: pointer; }
 .stoneintelligence-mention-option.is-selected,
-.stoneintelligence-mention-option:hover {
-  background: var(--background-modifier-hover);
-}
+.stoneintelligence-mention-option:hover { background: var(--background-modifier-hover); }
 
 /* Frag den Vault */
-.stoneintelligence-ask-field .setting-item-control {
-  flex: 1;
-}
+.stoneintelligence-ask-field.setting-item { display: block; }
+.stoneintelligence-ask-field .setting-item-control { margin-top: var(--size-4-2); }
+.stoneintelligence-ask-input { font-size: var(--font-ui-medium); }
+.stoneintelligence-ask-answer { padding: 0 0 var(--size-4-5); }
 
-.stoneintelligence-ask-input {
-  width: 100%;
-  resize: vertical;
+@media (max-width: 700px) {
+  .stoneintelligence-versions { grid-template-columns: minmax(0, 1fr); gap: var(--size-4-4); }
 }
-
-.stoneintelligence-ask-answer {
-  padding: 0 var(--size-4-2) var(--size-4-3);
+@media (prefers-reduced-motion: reduce) {
+  .stoneintelligence-stone > div,
+  .stoneintelligence-slice { transition: none; }
 }

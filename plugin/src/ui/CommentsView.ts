@@ -3,6 +3,7 @@ import { placeAnchors } from "../sync/commentAnchor";
 import { type Member, segments } from "../sync/commentText";
 import type { CommentThreadView, NoteApiClient } from "../sync/NoteApiClient";
 import { renderComposer } from "./commentComposer";
+import { renderPerson } from "./stoneArt";
 import { explainCommentError } from "./mentionNotice";
 
 export const VIEW_TYPE_COMMENTS = "stoneintelligence-comments";
@@ -120,7 +121,7 @@ export class CommentsView extends ItemView {
     const api = this.host.api();
     const title = target.path.split("/").pop()?.replace(/\.md$/i, "") ?? target.path;
     const head = root.createDiv({ cls: "stoneintelligence-comments-head" });
-    head.createEl("h4", { text: `Kommentare: ${title}` });
+    head.createEl("h4", { text: title });
     const filter = head.createEl("label", { cls: "stoneintelligence-comments-filter" });
     const box = filter.createEl("input", { attr: { type: "checkbox" } });
     box.checked = this.showResolved;
@@ -157,11 +158,12 @@ export class CommentsView extends ItemView {
       const quote = card.createDiv({ cls: "stoneintelligence-thread-quote" });
       quote.createSpan({ text: `„${thread.anchor.quote}“` });
       if (changed) quote.createSpan({ cls: "stoneintelligence-badge", text: "Stelle geändert" });
-      else quote.createEl("button", { cls: "clickable-icon", text: "Zur Stelle" }).addEventListener("click", () => this.reveal(target, thread.anchor!.quote));
+      else quote.createEl("button", { cls: "stoneintelligence-link", text: "Zur Stelle" }).addEventListener("click", () => this.reveal(target, thread.anchor!.quote));
     }
     for (const comment of thread.comments) {
       const row = card.createDiv({ cls: "stoneintelligence-comment" });
       const meta = row.createDiv({ cls: "stoneintelligence-comment-meta" });
+      renderPerson(meta, comment.author);
       meta.createEl("strong", { text: comment.authorName });
       meta.createSpan({ text: new Date(comment.createdAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) });
       if (comment.editedAt) meta.createSpan({ text: "bearbeitet" });
@@ -179,9 +181,9 @@ export class CommentsView extends ItemView {
         else body.appendText(part.text);
       }
       const actions = row.createDiv({ cls: "stoneintelligence-comment-actions" });
-      if (comment.mine) actions.createEl("button", { cls: "clickable-icon", text: "Bearbeiten" }).addEventListener("click", () => { this.editing = comment.id; this.render(); });
+      if (comment.mine) actions.createEl("button", { cls: "stoneintelligence-link", text: "Bearbeiten" }).addEventListener("click", () => { this.editing = comment.id; this.render(); });
       if (comment.mine || this.host.canModerate(target.path)) {
-        actions.createEl("button", { cls: "clickable-icon", text: "Löschen" }).addEventListener("click", () => {
+        actions.createEl("button", { cls: "stoneintelligence-link", text: "Löschen" }).addEventListener("click", () => {
           if (!window.confirm("Diesen Kommentar löschen?")) return;
           void this.run(async () => { await api.deleteComment(vaultId, comment.id); }).then((problem) => { if (problem) new Notice(problem); });
         });
@@ -198,8 +200,8 @@ export class CommentsView extends ItemView {
       });
     } else {
       const actions = card.createDiv({ cls: "stoneintelligence-thread-actions" });
-      actions.createEl("button", { text: "Antworten" }).addEventListener("click", () => { this.replying = thread.id; this.render(); });
-      actions.createEl("button", { text: thread.resolved ? "Wieder öffnen" : "Als gelöst markieren" }).addEventListener("click", () => {
+      actions.createEl("button", { cls: "stoneintelligence-link", text: "Antworten" }).addEventListener("click", () => { this.replying = thread.id; this.render(); });
+      actions.createEl("button", { cls: "stoneintelligence-link", text: thread.resolved ? "Wieder öffnen" : "Als gelöst markieren" }).addEventListener("click", () => {
         void this.run(() => (thread.resolved ? api.reopenThread(vaultId, thread.id) : api.resolveThread(vaultId, thread.id)))
           .then((problem) => { if (problem) new Notice(problem); });
       });

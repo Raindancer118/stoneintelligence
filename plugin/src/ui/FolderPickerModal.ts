@@ -19,6 +19,7 @@ export class FolderPickerModal extends Modal {
   }
 
   onOpen(): void {
+    this.contentEl.addClass("stoneintelligence-list");
     this.setTitle("Arbeitsbereich hinzufügen");
     void this.show("");
   }

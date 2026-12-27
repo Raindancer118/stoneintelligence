@@ -19,6 +19,7 @@ export class SimilarNotesModal extends Modal {
   }
 
   onOpen(): void {
+    this.contentEl.addClass("stoneintelligence-list");
     this.setTitle(`Ähnliche Notizen: ${this.path.split("/").pop()?.replace(/\.md$/i, "")}`);
     this.contentEl.createEl("p", { cls: "setting-item-description", text: "Wird gesucht…" });
     void this.load();
@@ -51,7 +52,7 @@ export class SimilarNotesModal extends Modal {
     for (const note of similar) {
       new Setting(this.contentEl)
         .setName(note.path.split("/").pop()?.replace(/\.md$/i, "") ?? note.path)
-        .setDesc(`${Math.round(note.similarity * 100)} % ähnlich${note.heading ? ` · Abschnitt „${note.heading}“` : ""} · ${note.path}`)
+        .setDesc(`${Math.round(note.similarity * 100)} % ähnlich${note.heading ? `, Abschnitt „${note.heading}“` : ""}, ${note.path}`)
         .addButton((button) => button.setButtonText("Öffnen").onClick(() => {
           this.openNote(note.path);
           this.close();

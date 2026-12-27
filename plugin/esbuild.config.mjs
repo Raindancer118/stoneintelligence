@@ -14,6 +14,7 @@ const context = await esbuild.context({
   sourcemap: production ? false : "inline",
   treeShaking: true,
   outfile: "main.js",
+  loader: { ".webp": "dataurl" },
   minify: production,
 });
 

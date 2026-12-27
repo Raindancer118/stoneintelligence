@@ -1,7 +1,9 @@
 import { type App, Modal } from "obsidian";
 import { recommendNewVault, uploadWarning } from "./connectText";
+import { renderStone } from "./stoneArt";
 
 export interface ConnectVaultDetails {
+  vaultId: string;
   vaultName: string;
   /** Name dieses Obsidian-Vaults (Ordnername). */
   thisVaultName: string;
@@ -39,10 +41,11 @@ export class ConnectVaultModal extends Modal {
   }
 
   onOpen(): void {
-    const { vaultName, thisVaultName, localNoteCount, currentVaultName, signedIn, newVaultPath, serverWarning } = this.details;
+    const { vaultId, vaultName, thisVaultName, localNoteCount, currentVaultName, signedIn, newVaultPath, serverWarning } = this.details;
     const preferNew = newVaultPath !== null && recommendNewVault({ localNoteCount, connectedElsewhere: currentVaultName !== null });
     this.setTitle(`Mit „${vaultName}“ verbinden`);
     this.contentEl.addClass("stoneintelligence-connect");
+    renderStone(this.contentEl, vaultId, 1);
     if (serverWarning) {
       this.contentEl.createEl("p", { cls: "stoneintelligence-connect-warning", text: serverWarning });
     }
@@ -78,7 +81,7 @@ export class ConnectVaultModal extends Modal {
     if (localNoteCount > 0) {
       here.createEl("p", { cls: "stoneintelligence-connect-warning", text: uploadWarning(localNoteCount) });
     } else {
-      here.createEl("p", { cls: "setting-item-description", text: "Er ist noch leer - es wird nichts hochgeladen." });
+      here.createEl("p", { cls: "setting-item-description", text: "Er ist noch leer, es wird nichts hochgeladen." });
     }
     if (currentVaultName) {
       here.createEl("p", {

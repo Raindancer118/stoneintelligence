@@ -32,7 +32,6 @@ export class DeletionConflictModal extends Modal {
 
   onOpen(): void {
     this.setTitle(`„${this.path.split("/").pop()}“ wurde auf einem anderen Gerät gelöscht`);
-    this.contentEl.addClass("stoneintelligence-conflict");
     this.contentEl.createEl("p", {
       text: deletionConflictText(this.path),
     });

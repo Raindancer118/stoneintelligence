@@ -30,8 +30,8 @@ export class AiChangesModal extends Modal {
   }
 
   onOpen(): void {
+    this.contentEl.addClass("stoneintelligence-list");
     this.setTitle("KI-Änderungen");
-    this.contentEl.addClass("stoneintelligence-ai-changes");
     this.contentEl.createEl("p", {
       cls: "setting-item-description",
       text: "Jeder Eintrag ist ein Dokument, das die KI gelesen hat, mit allem, was sie daraus geschrieben hat. "
@@ -110,7 +110,7 @@ export class AiChangesModal extends Modal {
       const set = view.changeSet;
       const row = new Setting(root)
         .setName(set.label)
-        .setDesc(`${date.format(new Date(set.createdAt))} · ${aiChangeSummary(view)}${view.touchesActive ? " · hat die geöffnete Notiz geschrieben" : ""}`);
+        .setDesc(`${date.format(new Date(set.createdAt))}, ${aiChangeSummary(view)}${view.touchesActive ? ", hat die geöffnete Notiz geschrieben" : ""}`);
       if (view.touchesActive) {
         row.settingEl.addClass("stoneintelligence-ai-active");
       }

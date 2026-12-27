@@ -28,6 +28,7 @@ export class AiReadModal extends Modal {
   }
 
   onOpen(): void {
+    this.contentEl.addClass("stoneintelligence-list");
     this.setTitle(this.targets.length === 1 ? `Mit KI einlesen: ${this.targets[0].path}` : `${this.targets.length} Dateien mit KI einlesen`);
     this.bodyEl = this.contentEl.createDiv();
     void this.load();

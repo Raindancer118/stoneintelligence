@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SyncActivity } from "../src/sync/SyncActivity";
-import { presentStatus } from "../src/ui/statusPresentation";
+import { presentStatus, STONE_SPLIT, STONE_WHOLE } from "../src/ui/statusPresentation";
 
 function activity(setup: (a: SyncActivity) => void): SyncActivity {
   const a = new SyncActivity(() => 1_000_000);
@@ -32,14 +32,14 @@ describe("presentStatus", () => {
     }), { pending: 0 });
 
     expect(status.label).toBe("Synchronisiere 2/10");
-    expect(status.icon).toBe("refresh-cw");
-    expect(status.spinning).toBe(true);
+    expect(status.gap).toBeCloseTo(0.8);
+    expect(status.icon).toBe(STONE_SPLIT);
   });
 
   it("should_mentionWaitingChanges_whenOffline", () => {
     const status = presentStatus(activity((a) => a.update({ connection: "offline" })), { pending: 3 });
 
-    expect(status.label).toBe("Offline · 3 ausstehend");
+    expect(status.label).toBe("Offline, 3 ausstehend");
     expect(status.tone).toBe("muted");
   });
 
@@ -61,6 +61,30 @@ describe("presentStatus", () => {
 
     expect(status.label).toBe("Synchron");
     expect(status.tooltip).toContain("vor 2 Min.");
+  });
+
+  it("should_beWhole_onlyWhenEverythingIsSynced", () => {
+    const whole = presentStatus(activity(() => {}), { pending: 0 });
+    expect(whole.gap).toBe(0);
+    expect(whole.icon).toBe(STONE_WHOLE);
+    expect(presentStatus(activity(() => {}), { pending: 2 }).icon).toBe(STONE_SPLIT);
+
+    const states: Parameters<SyncActivity["update"]>[0][] = [
+      { configured: false }, { signedIn: false }, { paused: true }, { connection: "offline" }, { connection: "connecting" }, { blocked: "Grund" },
+    ];
+    for (const state of states) {
+      const split = presentStatus(activity((a) => a.update(state)), { pending: 0 });
+      expect(split.gap, JSON.stringify(state)).toBe(1);
+      expect(split.icon, JSON.stringify(state)).toBe(STONE_SPLIT);
+    }
+    expect(presentStatus(activity((a) => a.reportProblem("a.md", "x")), { pending: 0 }).gap).toBe(1);
+  });
+
+  it("should_keepAVisibleGap_untilThePassIsReallyOver", () => {
+    const almost = presentStatus(activity((a) => { a.beginPass(1); a.advancePass(); }), { pending: 0 });
+    expect(almost.gap).toBeGreaterThan(0);
+    const unknown = presentStatus(activity((a) => a.beginPass(0)), { pending: 0 });
+    expect(unknown.gap).toBe(1);
   });
 
   it("should_showWhyTheDeviceIsBlocked_whenThePluginPolicyRefusesIt", () => {

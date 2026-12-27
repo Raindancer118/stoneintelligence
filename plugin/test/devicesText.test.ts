@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceStatusText, formatAllowedLines, parseAllowedLines } from "../src/sync/devicesText";
+import { deviceLine, deviceStatusText, formatAllowedLines, parseAllowedLines } from "../src/sync/devicesText";
 
 describe("devicesText", () => {
   it("parses one plugin per line, with optional pinned versions and comments", () => {
@@ -12,6 +12,11 @@ describe("devicesText", () => {
     expect(parseAllowedLines("ok\n../etc/passwd").error).toContain("../etc/passwd");
     expect(parseAllowedLines("a@1@2").error).toContain("a@1@2");
     expect(parseAllowedLines("a\na@1").error).toContain("mehrfach");
+  });
+
+  it("describes a device in one line", () => {
+    const line = deviceLine({ person: "Anna", platform: "macos", obsidianVersion: "1.15.0", lastSeen: "2026-11-25T08:00:00Z" } as Parameters<typeof deviceLine>[0]);
+    expect(line).toMatch(/^Anna, Obsidian 1\.15\.0 auf macOS, zuletzt 25\. /);
   });
 
   it("round-trips the list", () => {

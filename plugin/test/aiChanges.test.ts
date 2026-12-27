@@ -10,9 +10,9 @@ const set = (id: string, label: string, paths: string[], revertedAt: string | nu
 describe("aiChanges", () => {
   it("summarises what a run wrote, counting notes and files apart", () => {
     expect(aiChangeSummary(set("1", "Brief.pdf", ["Notizen/Unfall.md", "Notizen/Merle Wilkens.md", "Anhänge/Brief.pdf"])))
-      .toBe("2 Notizen, 1 Datei · AI Gateway");
+      .toBe("2 Notizen, 1 Datei, AI Gateway");
     expect(aiChangeSummary(set("1", "Brief.pdf", ["Notizen/Unfall.md"], "2026-09-23T11:00:00Z")))
-      .toBe("1 Notiz · AI Gateway · rückgängig gemacht");
+      .toBe("1 Notiz, AI Gateway, rückgängig gemacht");
   });
 
   // ADR 0012: ein Verlinkungslauf schreibt keine Notizen, er setzt Links in vorhandene.
@@ -21,7 +21,7 @@ describe("aiChanges", () => {
       changeSet: { id: "l", service: "lokal", agent: "ki:Lokal", requestedBy: "tom", label: "Verlinkung", createdAt: "2026-09-27T02:00:00Z", revertedAt: null },
       changes: ["Pflanzen.md", "Licht.md"].map((path) => ({ noteId: path, path, kind: "LINKED" as const, at: "2026-09-27T02:00:00Z" })),
     };
-    expect(aiChangeSummary(linking)).toBe("Links in 2 Notizen · Lokal");
+    expect(aiChangeSummary(linking)).toBe("Links in 2 Notizen, Lokal");
   });
 
   // Wer in einer KI-Notiz steht und „rückgängig“ will, meint den Lauf, der sie geschrieben hat.

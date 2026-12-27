@@ -3,6 +3,7 @@ import {
   type AccessReport, describeScope, describeSource, explainAccessError, type Grant, permissionsFor,
   permissionsLabel, PRESETS, presetOf, type PresetId, type ScopeType,
 } from "../sync/accessPlan";
+import { markPerson } from "./stoneArt";
 import { type GrantChange, HttpError, type NoteApiClient, type VaultGroup, type VaultMember } from "../sync/NoteApiClient";
 
 /** Ein Eintrag (Notiz/Datei, per Id) oder ein Ordner (`""` = der ganze Vault). */
@@ -38,9 +39,9 @@ export class ShareModal extends Modal {
   }
 
   onOpen(): void {
+    this.contentEl.addClass("stoneintelligence-list");
     const single = this.targets.length === 1 ? this.targets[0] : null;
     this.setTitle(single ? `Freigabe: ${single.path === "" ? "ganzer Vault" : single.path}` : `Freigabe: ${this.targets.length} Einträge`);
-    this.contentEl.addClass("stoneintelligence-share");
     this.bodyEl = this.contentEl.createDiv();
     void this.load();
   }
@@ -129,7 +130,7 @@ export class ShareModal extends Modal {
     const report = this.report;
     if (report) {
       new Setting(root).setName("Deine Rechte hier")
-        .setDesc(`${permissionsLabel(report.mine.permissions)} · ${describeSource(report.mine.source)}`);
+        .setDesc(`${permissionsLabel(report.mine.permissions)}, ${describeSource(report.mine.source)}`);
     }
     const mayManage = this.single ? report?.mine.permissions.includes("MANAGE") ?? false : true;
     if (!mayManage) {
@@ -154,7 +155,8 @@ export class ShareModal extends Modal {
       const who: Who = { scopeType: "USER", subject: member.subject, label: member.subject };
       const row = new Setting(root)
         .setName(member.subject)
-        .setDesc(`${permissionsLabel(member.permissions)} · ${describeSource(member.source)}${member.groups.length ? ` · ${member.groups.join(", ")}` : ""}`);
+        .setDesc(`${permissionsLabel(member.permissions)}, ${describeSource(member.source)}${member.groups.length ? `, in ${member.groups.join(", ")}` : ""}`);
+      markPerson(row, member.subject);
       row.addDropdown((dropdown) => {
         dropdown.addOption("", own ? currentLabel(own) : "Ändern…");
         for (const preset of PRESETS) {
@@ -186,7 +188,7 @@ export class ShareModal extends Modal {
     if (report.inherited.length > 0) {
       root.createEl("h4", { text: "Von weiter oben" });
       for (const grant of report.inherited) {
-        new Setting(root).setName(describeScope(grant)).setDesc(`${permissionsLabel(grant.permissions)} · ${describeSource(grant)}`);
+        new Setting(root).setName(describeScope(grant)).setDesc(`${permissionsLabel(grant.permissions)}, ${describeSource(grant)}`);
       }
     }
   }
@@ -200,7 +202,7 @@ export class ShareModal extends Modal {
       }
       dropdown.setValue(this.addWho).onChange((value) => (this.addWho = value));
     });
-    new Setting(root).setName("Rechte")
+    const rights = new Setting(root).setName("Rechte")
       .addDropdown((dropdown) => {
         for (const preset of PRESETS) {
           dropdown.addOption(preset.id, preset.label);
@@ -212,13 +214,17 @@ export class ShareModal extends Modal {
         if (who) {
           void this.apply(who, this.addPreset);
         }
-      }))
-      .addButton((button) => button.setButtonText("Entfernen").setDisabled(this.busy || this.single !== null).onClick(() => {
-        const who = options.get(this.addWho);
-        if (who) {
-          void this.remove(who);
-        }
       }));
+    // Einzeln steht „Entfernen“ schon an jeder Freigabe in der Liste darüber.
+    if (this.single) {
+      return;
+    }
+    rights.addButton((button) => button.setButtonText("Entfernen").setDisabled(this.busy).onClick(() => {
+      const who = options.get(this.addWho);
+      if (who) {
+        void this.remove(who);
+      }
+    }));
   }
 
   /** Einzeln: Gruppen und "alle" (Personen stehen schon in der Liste). Mehrere: auch Personen. */

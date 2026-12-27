@@ -1,6 +1,7 @@
 import { ItemView, setIcon, type WorkspaceLeaf } from "obsidian";
 import { type ActivityEntry, type ActivityKind, formatRelativeTime, type SyncActivity } from "../sync/SyncActivity";
-import { presentStatus, type StatusPresentation } from "./statusPresentation";
+import { presentStatus, type StatusPresentation, STONE_WHOLE } from "./statusPresentation";
+import { renderPerson, renderStone, setStoneGap } from "./stoneArt";
 
 export const VIEW_TYPE_STATUS = "stoneintelligence-status";
 
@@ -18,6 +19,7 @@ export interface LiveNote {
 export interface StatusViewHost {
   readonly activity: SyncActivity;
   accountName(): string | null;
+  vaultId(): string | null;
   vaultName(): string | null;
   pendingCount(): number;
   linkedCount(): number;
@@ -49,16 +51,16 @@ const ACTIVITY_TEXT: Record<ActivityKind, { icon: string; text: string }> = {
 };
 
 /**
- * Seitenleiste "StoneIntelligence": oben der Zustand mit der passenden Aktion (anmelden,
- * synchronisieren, fortsetzen), darunter wer gerade in welcher offenen Notiz mitarbeitet, was
- * Aufmerksamkeit braucht und was zuletzt passiert ist - jeweils mit Klick zur Notiz.
- *
- * <p>Die fruehere Fassung listete die technischen Verbindungen je Notiz ("verbindet…",
- * "synchronisiert") und war die einzige Stelle, an der ueberhaupt etwas sichtbar wurde.
+ * Seitenleiste "StoneIntelligence": oben der Stein des Vaults - ganz, wenn alles abgeglichen ist,
+ * sonst gespalten - mit der passenden Aktion. Darunter, was Aufmerksamkeit braucht, wer gerade in
+ * welcher offenen Notiz mitarbeitet und was zuletzt passiert ist, jeweils mit Klick zur Notiz.
  */
 export class StatusView extends ItemView {
   private unsubscribe: (() => void) | null = null;
   private renderQueued = false;
+  private stone: { vaultId: string; el: HTMLElement } | null = null;
+  private slabEl!: HTMLElement;
+  private bodyEl!: HTMLElement;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -76,10 +78,15 @@ export class StatusView extends ItemView {
   }
 
   getIcon(): string {
-    return "refresh-cw";
+    return STONE_WHOLE;
   }
 
   async onOpen(): Promise<void> {
+    this.contentEl.empty();
+    this.contentEl.addClass("stoneintelligence-panel");
+    this.slabEl = this.contentEl.createDiv({ cls: "stoneintelligence-slab" });
+    this.bodyEl = this.contentEl.createDiv({ cls: "stoneintelligence-panel-body" });
+    this.stone = null;
     this.unsubscribe = this.host.activity.subscribe(() => this.scheduleRender());
     // Relative Zeiten ("vor 2 Min.") und Anwesenheit anderer altern auch ohne Ereignis.
     this.registerInterval(window.setInterval(() => this.scheduleRender(), 15_000));
@@ -104,48 +111,54 @@ export class StatusView extends ItemView {
   }
 
   private render(): void {
-    const container = this.containerEl.children[1] as HTMLElement;
-    container.empty();
-    container.addClass("stoneintelligence-panel");
-
-    this.renderHeader(container);
-    this.renderLiveNotes(container);
-    this.renderProblems(container);
-    this.renderActivity(container);
-    this.renderFooter(container);
+    const status = presentStatus(this.host.activity, { pending: this.host.pendingCount() });
+    this.renderSlab(status);
+    const body = this.bodyEl;
+    body.empty();
+    this.renderHeader(body, status);
+    this.renderProblems(body);
+    this.renderLiveNotes(body);
+    this.renderActivity(body);
+    this.renderFooter(body);
   }
 
-  private renderHeader(container: HTMLElement): void {
-    const status = presentStatus(this.host.activity, { pending: this.host.pendingCount() });
-    const header = container.createDiv({ cls: `stoneintelligence-hero is-${status.tone}` });
-    const iconEl = header.createDiv({ cls: "stoneintelligence-hero-icon" });
-    setIcon(iconEl, status.icon);
-    iconEl.toggleClass("is-spinning", status.spinning);
-    const text = header.createDiv({ cls: "stoneintelligence-hero-text" });
-    text.createDiv({ cls: "stoneintelligence-hero-label", text: status.label });
-    text.createDiv({ cls: "stoneintelligence-hero-detail", text: status.tooltip });
+  /** Der Stein bleibt über Neuzeichnungen stehen, damit sich der Spalt bewegt statt zu springen. */
+  private renderSlab(status: StatusPresentation): void {
+    const vaultId = this.host.vaultId() ?? "";
+    if (this.stone?.vaultId !== vaultId) {
+      this.slabEl.empty();
+      this.stone = { vaultId, el: renderStone(this.slabEl, vaultId, status.gap) };
+      return;
+    }
+    setStoneGap(this.stone.el, status.gap);
+  }
+
+  private renderHeader(container: HTMLElement, status: StatusPresentation): void {
+    const header = container.createDiv({ cls: `stoneintelligence-state is-${status.tone}` });
+    header.createDiv({ cls: "stoneintelligence-vault-name", text: this.host.vaultName() ?? "Kein Vault verbunden" });
+    header.createDiv({ cls: "stoneintelligence-state-label", text: status.label });
+    header.createDiv({ cls: "stoneintelligence-state-detail", text: status.tooltip });
 
     const actions = container.createDiv({ cls: "stoneintelligence-actions" });
     if (status.action === "settings") {
-      this.button(actions, "Einrichten", "settings", () => this.host.openSettings(), true);
+      this.button(actions, "Einrichten", () => this.host.openSettings(), true);
       return;
     }
     if (status.action === "login") {
-      this.button(actions, "Anmelden", "log-in", () => this.host.runStatusAction("login"), true);
+      this.button(actions, "Anmelden", () => this.host.runStatusAction("login"), true);
       return;
     }
-    const phase = this.host.activity.phase();
-    this.button(actions, "Jetzt synchronisieren", "refresh-cw", () => this.host.syncNow(), true, phase === "syncing");
     if (this.host.isPaused()) {
-      this.button(actions, "Fortsetzen", "play", () => this.host.setPaused(false));
+      this.button(actions, "Fortsetzen", () => this.host.setPaused(false), true);
     } else {
-      this.button(actions, "Pausieren", "pause", () => this.host.setPaused(true));
+      this.button(actions, "Jetzt synchronisieren", () => this.host.syncNow(), false, this.host.activity.phase() === "syncing");
+      this.iconButton(actions, "Sync pausieren", "pause", () => this.host.setPaused(true));
     }
     if (this.host.canInvite()) {
-      this.button(actions, "Einladen", "user-plus", () => this.host.openInvite());
+      this.iconButton(actions, "Mitbearbeiter einladen", "user-plus", () => this.host.openInvite());
     }
     if (this.host.canOpenVaultAdmin()) {
-      this.button(actions, "Verwaltung", "users", () => this.host.openVaultAdmin());
+      this.iconButton(actions, "Vault verwalten", "users", () => this.host.openVaultAdmin());
     }
   }
 
@@ -163,8 +176,7 @@ export class StatusView extends ItemView {
       }
       for (const person of note.collaborators) {
         const chip = people.createSpan({ cls: "stoneintelligence-person" });
-        chip.style.setProperty("--si-person-color", person.color);
-        chip.createSpan({ cls: "stoneintelligence-person-dot" });
+        renderPerson(chip, person.name, person.color);
         chip.createSpan({ text: person.name });
         chip.setAttr("aria-label", `${person.name} ist gerade in dieser Notiz`);
       }
@@ -195,7 +207,7 @@ export class StatusView extends ItemView {
     const entries = this.host.activity.recent().slice(0, 20);
     const section = this.section(container, "Letzte Aktivität");
     if (entries.length === 0) {
-      section.createDiv({ cls: "stoneintelligence-muted stoneintelligence-empty", text: "Noch nichts passiert." });
+      section.createDiv({ cls: "stoneintelligence-muted", text: "Noch nichts passiert." });
       return;
     }
     for (const entry of entries) {
@@ -208,19 +220,20 @@ export class StatusView extends ItemView {
     const row = this.fileRow(section, entry.path, meta.icon);
     row.createDiv({
       cls: "stoneintelligence-row-detail",
-      text: `${entry.detail ?? meta.text} · ${formatRelativeTime(entry.at)}`,
+      text: entry.detail ?? meta.text,
     });
+    row.querySelector(".stoneintelligence-row-head")?.createSpan({ cls: "stoneintelligence-row-when", text: formatRelativeTime(entry.at) });
   }
 
   private renderFooter(container: HTMLElement): void {
     const footer = container.createDiv({ cls: "stoneintelligence-footer" });
     const account = this.host.accountName();
-    const vault = this.host.vaultName();
     if (account) {
       footer.createDiv({ text: `Angemeldet als ${account}` });
     }
-    if (vault) {
-      footer.createDiv({ text: `Vault „${vault}“ · ${this.host.linkedCount()} Notizen verknüpft` });
+    if (this.host.vaultName()) {
+      const count = this.host.linkedCount();
+      footer.createDiv({ text: `${count.toLocaleString("de-DE")} ${count === 1 ? "Notiz" : "Notizen"} im Abgleich` });
     }
     const settings = footer.createEl("a", { text: "Einstellungen", href: "#" });
     settings.onclick = (event) => {
@@ -230,7 +243,7 @@ export class StatusView extends ItemView {
   }
 
   private section(container: HTMLElement, title: string): HTMLElement {
-    const section = container.createDiv({ cls: "stoneintelligence-section" });
+    const section = container.createDiv();
     section.createDiv({ cls: "stoneintelligence-section-title", text: title });
     return section;
   }
@@ -248,11 +261,15 @@ export class StatusView extends ItemView {
     return row;
   }
 
-  private button(parent: HTMLElement, label: string, icon: string, onClick: () => void, cta = false, disabled = false): void {
-    const button = parent.createEl("button", { cls: cta ? "mod-cta" : "" });
-    setIcon(button.createSpan({ cls: "stoneintelligence-button-icon" }), icon);
-    button.createSpan({ text: label });
+  private button(parent: HTMLElement, label: string, onClick: () => void, cta = false, disabled = false): void {
+    const button = parent.createEl("button", { cls: cta ? "mod-cta" : "", text: label });
     button.disabled = disabled;
+    button.onclick = onClick;
+  }
+
+  private iconButton(parent: HTMLElement, label: string, icon: string, onClick: () => void): void {
+    const button = parent.createEl("button", { cls: "clickable-icon", attr: { "aria-label": label } });
+    setIcon(button, icon);
     button.onclick = onClick;
   }
 }

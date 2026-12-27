@@ -40,6 +40,7 @@ export class AskVaultModal extends Modal {
   }
 
   onOpen(): void {
+    this.contentEl.addClass("stoneintelligence-list");
     this.setTitle("Frag den Vault");
     this.renderer.load();
     this.contentEl.createEl("p", {
@@ -219,7 +220,7 @@ export class AskVaultModal extends Modal {
     for (const question of this.history) {
       const expanded = this.openId === question.id;
       new Setting(root).setName(question.question)
-        .setDesc(`${this.serviceName(question.service)} · ${new Date(question.askedAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} · ${badge(question)}`)
+        .setDesc(`${this.serviceName(question.service)}, ${new Date(question.askedAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })}, ${badge(question)}`)
         .addButton((button) => button.setButtonText(expanded ? "Ausblenden" : "Anzeigen").onClick(() => {
           this.openId = expanded ? null : question.id;
           void this.renderHistory();
@@ -240,7 +241,7 @@ export class AskVaultModal extends Modal {
       await MarkdownRenderer.render(this.app, answerForDisplay(question.answer), el.createDiv(), "", this.renderer);
       for (const citation of question.citations) {
         new Setting(el).setName(`[${citation.n}] ${citation.path}`)
-          .setDesc(`${citation.heading && !citation.path.endsWith(`${citation.heading}.md`) ? `${citation.heading} · ` : ""}${citation.excerpt}`)
+          .setDesc(`${citation.heading && !citation.path.endsWith(`${citation.heading}.md`) ? `${citation.heading}: ` : ""}${citation.excerpt}`)
           .addButton((button) => button.setButtonText("Öffnen").onClick(() => {
             this.openNote(citation.path);
             this.close();

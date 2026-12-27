@@ -13,6 +13,7 @@ export class NotificationsModal extends Modal {
   }
 
   onOpen(): void {
+    this.contentEl.addClass("stoneintelligence-list");
     this.setTitle("Hinweise");
     this.contentEl.createEl("p", { cls: "setting-item-description", text: "Wird geladen…" });
     void this.load();
@@ -34,7 +35,7 @@ export class NotificationsModal extends Modal {
         const title = (item.notePath.split("/").pop() ?? item.notePath).replace(/\.md$/i, "");
         new Setting(this.contentEl)
           .setName(`${item.actorName} hat dich erwähnt${item.read ? "" : " (neu)"}`)
-          .setDesc(`${item.vaultName ? `${item.vaultName} · ` : ""}${title}: ${item.excerpt}`)
+          .setDesc(`${item.vaultName ? `${item.vaultName}, ` : ""}${title}: ${item.excerpt}`)
           .addButton((button) => button.setButtonText("Öffnen").onClick(() => {
             this.close();
             this.openItem(item);

@@ -29,6 +29,12 @@ export function formatAllowedLines(rules: PolicyRule[]): string {
   return rules.map((rule) => (rule.version ? `${rule.id}@${rule.version}` : rule.id)).join("\n");
 }
 
+const PLATFORMS: Record<string, string> = { macos: "macOS", windows: "Windows", linux: "Linux", ios: "iOS", android: "Android" };
+
+export function platformName(platform: string): string {
+  return PLATFORMS[platform] ?? platform;
+}
+
 const STATUS: Record<DeviceView["status"], string> = {
   COMPLIANT: "Entspricht der Richtlinie",
   NON_COMPLIANT: "Verstößt gegen die Richtlinie",
@@ -48,5 +54,5 @@ export function deviceStatusText(device: Pick<DeviceView, "status" | "offending"
 }
 
 export function deviceLine(device: DeviceView): string {
-  return `${device.person} · ${device.platform} · Obsidian ${device.obsidianVersion} · zuletzt ${formatDate(device.lastSeen)}`;
+  return `${device.person}, Obsidian ${device.obsidianVersion} auf ${platformName(device.platform)}, zuletzt ${formatDate(device.lastSeen)}`;
 }

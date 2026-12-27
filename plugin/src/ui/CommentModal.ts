@@ -18,7 +18,6 @@ export class CommentModal extends Modal {
 
   onOpen(): void {
     this.setTitle(`Kommentar zu „${this.noteTitle}“`);
-    this.contentEl.addClass("stoneintelligence-comment-modal");
     this.contentEl.createEl("blockquote", { cls: "stoneintelligence-thread-quote", text: `„${this.anchor.quote}“` });
     renderComposer(this.contentEl, {
       submitLabel: "Kommentieren",
