@@ -9,10 +9,10 @@
   import { type CommentAnchor, makeAnchor } from "../commentAnchor";
   import { onCommentFocus, takeCommentFocus } from "../commentFocus";
   import { activityLines, describeEvent } from "../historyText";
-  import Core from "./Core.svelte";
   import Icon from "./Icon.svelte";
   import VersionDetail from "./VersionDetail.svelte";
   import VersionHistory from "./VersionHistory.svelte";
+  import VersionRows from "./VersionRows.svelte";
   import { describeVersion, type NoteVersion, type VersionList } from "../versionText";
   import { decodeContent, prepareUpdate, renderMarkdown, normalizeNotePath, downloadNote } from "../noteContent";
 
@@ -111,21 +111,21 @@
     finally { if (alive) busy = false; }
   }
 
-  // Bohrkern am Rand: nur laden, wo er auch zu sehen ist.
+  // Versionen am Rand: nur laden, wo er auch zu sehen ist.
   const wide = typeof window.matchMedia === "function" ? window.matchMedia("(min-width: 1180px)") : null;
   let isWide = $state(wide?.matches ?? false);
   let versions = $state<VersionList | null>(null);
-  let coreLimit = $state(14);
+  let versionLimit = $state(14);
   let openVersion = $state<NoteVersion | null>(null);
   let restoredNotice = $state("");
   async function loadVersions(limit = 40) {
     try { const loaded = await api.noteVersions(note.vaultId, note.id, limit); if (alive) versions = loaded; }
-    catch { /* Der Kern ist Beiwerk; die Notiz selbst bleibt lesbar. */ }
+    catch { /* Die Liste ist Beiwerk; die Notiz selbst bleibt lesbar. */ }
   }
   $effect(() => { if (isWide && content && note.noteLevel !== 101) void loadVersions(); });
   async function showOlder() {
     if (versions && versions.versions.length < versions.total) await loadVersions(500);
-    coreLimit = 500;
+    versionLimit = 500;
   }
   function showVersion(version: NoteVersion) { restoredNotice = ""; openVersion = openVersion?.revision === version.revision ? null : version; }
   function versionRestored(changed: boolean) {
@@ -227,7 +227,7 @@
       </details>
     </div>
   </header>
-  <div class="document-split" class:with-comments={commentsOpen && commentable} class:with-core={!commentsOpen && isWide && !!versions?.versions.length}>
+  <div class="document-split" class:with-comments={commentsOpen && commentable} class:with-versions={!commentsOpen && isWide && !!versions?.versions.length}>
   <div class="document-main">
   {#if renaming}<form class="rename-form" onsubmit={(e) => { e.preventDefault(); void rename(); }}><label for="new-path">Neuer Pfad</label><input id="new-path" bind:value={newPath} required disabled={busy} /><button class="primary" disabled={busy}>Pfad speichern</button><button type="button" class="quiet" onclick={() => renaming = false}>Abbrechen</button></form>{/if}
   {#if error}<div class="feedback error" role="alert"><p>{error}</p><button class="secondary" disabled={loading || saving} onclick={load}>{conflict ? "Serverstand laden" : "Erneut laden"}</button></div>{/if}
@@ -252,7 +252,7 @@
   {#if showHistory}<div class="history-panel" {@attach reveal("start")}><section class="history" aria-label="Änderungsverlauf">{#if historyLoading}<Skeleton kind="list" rows={3} label="Verlauf wird geladen…" />{:else if history}<ul class="activity">{#each history.activity ? activityLines(history.activity) : [] as line}<li>{line}</li>{/each}</ul>{#if note.noteLevel !== 101 && !isWide}<VersionHistory {note} {writable} {dirty} onRestored={afterRestore} />{/if}<h4>Protokoll</h4>{#if history.events.length}<ol>{#each [...history.events].reverse() as event}<li><strong>{describeEvent(event)}</strong><span>{date(event.occurredAt)}</span></li>{/each}</ol>{:else}<p>Noch keine Einträge.</p>{/if}{/if}</section></div>{/if}
   </div>
   {#if commentsOpen && commentable}<CommentsPanel {note} bind:threads source={draft} pending={pendingAnchor} {canManage} {focusThread} error={commentsError} onClose={() => commentsOpen = false} onClearPending={() => pendingAnchor = null} />
-  {:else if isWide && versions?.versions.length}<aside class="core-rail" aria-label="Verlauf als Bohrkern"><Core vaultId={note.vaultId} list={versions} open={openVersion?.revision ?? null} limit={coreLimit} onOpen={showVersion} onMore={() => void showOlder()} /></aside>{/if}
+  {:else if isWide && versions?.versions.length}<aside class="version-rail" aria-labelledby="version-rail-title"><h3 id="version-rail-title">Versionen</h3><VersionRows list={versions} open={openVersion?.revision ?? null} limit={versionLimit} onOpen={showVersion} onMore={() => void showOlder()} /></aside>{/if}
   </div>
   {#if selection}<button class="selection-comment" style={`--x:${selection.x}px;--y:${selection.y}px`} onmousedown={(e) => e.preventDefault()} onclick={commentOnSelection}><Icon name="comment" size={16} />Kommentieren</button>{/if}
 </article>

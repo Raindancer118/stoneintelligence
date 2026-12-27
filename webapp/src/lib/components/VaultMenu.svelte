@@ -1,7 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
   import Icon from "./Icon.svelte";
-  import Stone from "./Stone.svelte";
   import { api, type Vault } from "../api";
   /** Vault wechseln oder anlegen. `open` steuert auch der Knopf in der Startansicht ohne Vault. */
   let { vaults, selected, open = $bindable(false), onSelect, onCreated, canCreate = () => true }: {
@@ -33,10 +32,10 @@
   </button>
   {#if open}
     <div class="popover vault-list">
-      {#if vaults.length}<ul>{#each vaults as vault (vault.id)}<li><button class="vault-row" class:active={vault.id === selected?.id} aria-current={vault.id === selected?.id ? "true" : undefined} onclick={() => { open = false; onSelect(vault); }}><Stone vaultId={vault.id} /><span>{vault.name}</span></button></li>{/each}</ul>{/if}
+      {#if vaults.length}<ul>{#each vaults as vault (vault.id)}<li><button class="vault-row" class:active={vault.id === selected?.id} aria-current={vault.id === selected?.id ? "true" : undefined} onclick={() => { open = false; onSelect(vault); }}>{vault.name}</button></li>{/each}</ul>{/if}
       {#if showCreate || !vaults.length}
         <form onsubmit={e => { e.preventDefault(); void createVault(); }}><label for="vault-name">Name des neuen Vaults</label><input id="vault-name" type="text" maxlength="100" placeholder="z. B. Team-Wissen" bind:value={newVaultName} disabled={creating} required /><button class="primary" disabled={creating}>{creating ? "Wird angelegt…" : "Vault anlegen"}</button></form>
-      {:else}<button class="vault-row new-vault" onclick={startCreate}><Icon name="plus" size={18} /><span>Neuer Vault</span></button>{/if}
+      {:else}<button class="vault-row new-vault" onclick={startCreate}><Icon name="plus" size={18} />Neuer Vault</button>{/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
     </div>
   {/if}

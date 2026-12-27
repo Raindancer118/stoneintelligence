@@ -38,12 +38,14 @@ describe("version history", () => {
     expect(api.noteVersion).toHaveBeenCalledWith("v1", "n1", 4);
   });
 
-  it("draws the versions as the vault's drill core and names the opened one with its full date", async () => {
-    const { container } = render(VersionHistory, { note, writable: true, dirty: false, onRestored: vi.fn() });
+  it("marks the opened version in the list and names it with its full date", async () => {
+    render(VersionHistory, { note, writable: true, dirty: false, onRestored: vi.fn() });
 
-    await fireEvent.click((await screen.findAllByRole("button", { name: /tom/ }))[0]);
+    const older = await screen.findByRole("button", { name: /tom/ });
+    await fireEvent.click(older);
 
-    expect(container.querySelectorAll(".core .slice")).toHaveLength(2);
+    expect(older.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: /anna/ }).getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByRole("heading", { name: /tom, 28\. September 2026/ })).toBeTruthy();
   });
 

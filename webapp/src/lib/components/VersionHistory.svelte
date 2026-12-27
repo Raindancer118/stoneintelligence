@@ -1,6 +1,6 @@
 <script lang="ts">
   import Skeleton from "./Skeleton.svelte";
-  import Core from "./Core.svelte";
+  import VersionRows from "./VersionRows.svelte";
   import VersionDetail from "./VersionDetail.svelte";
   import { api, ApiError } from "../api";
   import { reveal } from "../reveal";
@@ -43,7 +43,7 @@
   {:else if list.versions.length === 0}
     <p class="hint">Noch keine Versionen.</p>
   {:else}
-    <Core vaultId={note.vaultId} {list} open={open?.revision ?? null} limit={shown} onOpen={toggle} onMore={() => void showMore()} />
+    <VersionRows {list} open={open?.revision ?? null} limit={shown} onOpen={toggle} onMore={() => void showMore()} />
     {#if open && label}
       {#key open.revision}
         <div class="opened-version" {@attach reveal("start")}>

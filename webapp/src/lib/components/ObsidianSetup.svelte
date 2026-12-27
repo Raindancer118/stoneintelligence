@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Stone from "./Stone.svelte";
   import type { Vault } from "../api";
   import { obsidianConnectLink as connectLink, serverHost } from "../connectionConfig";
   import { markConnectOpened } from "../setupSteps";
@@ -21,7 +20,7 @@
 
 <article class="setup">
   {#if single}
-    <div class="quick"><Stone vaultId={single.id} />
+    <div class="quick">
       <div>
         <p class="quick-title">Obsidian und das Plugin hast du schon?</p>
         <p>Das Plugin fragt, ob „{single.name}“ einen eigenen Obsidian-Vault bekommt oder in den geöffneten soll.</p>
