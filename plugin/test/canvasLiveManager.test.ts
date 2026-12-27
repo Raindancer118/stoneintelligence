@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { parseCanvas, serializeCanvas, type CanvasData } from "../src/sync/canvasDoc";
 import { type CanvasLiveHost, CanvasLiveManager } from "../src/sync/canvasLiveManager";
@@ -59,13 +59,11 @@ describe("CanvasLiveManager", () => {
     await two.manager.refresh();
     one.manager.startPolling();
     two.manager.startPolling();
-    await settle(80);
-    expect(ids(two.view)).toEqual(["a"]);
+    await vi.waitFor(() => expect(ids(two.view)).toEqual(["a"]));
 
     one.view = json([card("a", 0, "A"), card("b", 300, "B")]);
-    await settle(120);
 
-    expect(ids(two.view)).toEqual(["a", "b"]);
+    await vi.waitFor(() => expect(ids(two.view)).toEqual(["a", "b"]));
     expect(one.file).not.toContain("\"b\"");
     await one.manager.detachAll();
     await two.manager.detachAll();
