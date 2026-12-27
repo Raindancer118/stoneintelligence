@@ -164,7 +164,8 @@ export class StatusView extends ItemView {
 
   private renderLiveNotes(container: HTMLElement): void {
     const notes = this.host.liveNotes();
-    if (notes.length === 0) {
+    // Ohne Verbindung wäre nur bekannt, wer zuletzt da war.
+    if (notes.length === 0 || this.host.activity.connection !== "online") {
       return;
     }
     const section = this.section(container, "Geöffnet");
@@ -233,7 +234,7 @@ export class StatusView extends ItemView {
     }
     if (this.host.vaultName()) {
       const count = this.host.linkedCount();
-      footer.createDiv({ text: `${count.toLocaleString("de-DE")} ${count === 1 ? "Notiz" : "Notizen"} im Abgleich` });
+      footer.createDiv({ text: `${count.toLocaleString("de-DE")} ${count === 1 ? "Notiz" : "Notizen"} verknüpft` });
     }
     const settings = footer.createEl("a", { text: "Einstellungen", href: "#" });
     settings.onclick = (event) => {
