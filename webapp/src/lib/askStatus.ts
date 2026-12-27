@@ -18,7 +18,7 @@ export function statusText(question: AskLike): string {
     case "PENDING": return question.waitingForCapacity ? "Wartet auf Kontingent" : "Wartet";
     case "RUNNING": {
       const parts = [question.progress, question.percent !== null ? `${question.percent} %` : null].filter(Boolean);
-      return parts.length ? parts.join(" · ") : "Wird beantwortet";
+      return parts.length ? parts.join(", ") : "Wird beantwortet";
     }
     case "ANSWERED": return "Beantwortet";
     case "NOT_ANSWERABLE": return "Nicht beantwortbar";

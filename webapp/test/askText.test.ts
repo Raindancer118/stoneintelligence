@@ -38,7 +38,7 @@ describe("statusText", () => {
   it("says what is going on, in German", () => {
     expect(statusText(question({ status: "PENDING" }))).toBe("Wartet");
     expect(statusText(question({ status: "PENDING", waitingForCapacity: true }))).toBe("Wartet auf Kontingent");
-    expect(statusText(question({ status: "RUNNING", progress: "Antwort wird verfasst", percent: 60 }))).toBe("Antwort wird verfasst · 60 %");
+    expect(statusText(question({ status: "RUNNING", progress: "Antwort wird verfasst", percent: 60 }))).toBe("Antwort wird verfasst, 60 %");
     expect(statusText(question({ status: "RUNNING" }))).toBe("Wird beantwortet");
     expect(statusText(question({ status: "FAILED", error: "Modell nicht erreichbar" }))).toBe("Fehlgeschlagen: Modell nicht erreichbar");
     expect(statusText(question({ status: "CANCELLED" }))).toBe("Abgebrochen");
