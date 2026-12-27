@@ -59,18 +59,14 @@ export function cutPolygon(side: "left" | "right"): string {
   return `polygon(${points.map(([x, y]) => `${x}% ${y}%`).join(", ")})`;
 }
 
-/** Gesteinssignaturen aus der geologischen Karte; "crystal" gehört der KI. */
-export type Pattern = "sand" | "shale" | "lime" | "dolomite" | "marl" | "gravel" | "crystal" | "plain";
-const PEOPLE_PATTERNS: readonly Pattern[] = ["sand", "shale", "lime", "dolomite", "marl", "gravel"];
-
 /** Pigmente statt Bildschirmfarben: lesbar auf hell und dunkel, und weiße Schrift hält darauf. */
 const PERSON_COLORS: readonly string[] = [
   "#c0523c", "#2f7ba6", "#577f35", "#a8700f", "#86589b", "#23857a", "#b14a72", "#866449",
 ];
 
 /**
- * Stabile Farbe je Name, ohne Server-Zuweisung: dieselbe für den Cursor im Editor und die Schichten
- * im Bohrkern. Groß- und Kleinschreibung zählt nicht, weil Anzeigename und Kontoname sich oft nur
+ * Stabile Farbe je Name, ohne Server-Zuweisung: dieselbe für den Cursor im Editor und das
+ * Kürzel neben dem Namen. Groß- und Kleinschreibung zählt nicht, weil Anzeigename und Kontoname sich oft nur
  * darin unterscheiden.
  */
 export function pickUserColor(name: string): string {
@@ -81,23 +77,22 @@ export function pickUserColor(name: string): string {
   return PERSON_COLORS[value % PERSON_COLORS.length]!;
 }
 
-export interface PersonMark { pattern: Pattern; color: string; }
+export interface PersonMark { initial: string; color: string; }
+
+const NOBODY = "#6e6e6e";
 
 export function personMark(actor: string | null): PersonMark {
   if (actor === null) {
-    return { pattern: "plain", color: "#8a8a8a" };
+    return { initial: "?", color: NOBODY };
   }
   if (actor.startsWith("ki:")) {
-    return { pattern: "crystal", color: "#8a8a8a" };
+    return { initial: "KI", color: NOBODY };
   }
-  return {
-    pattern: PEOPLE_PATTERNS[hash(actor.toLocaleLowerCase("de")) % PEOPLE_PATTERNS.length]!,
-    color: pickUserColor(actor),
-  };
+  return { initial: [...actor][0]?.toLocaleUpperCase("de") ?? "?", color: pickUserColor(actor) };
 }
 
 export interface CoreVersion { revision: number; actor: string | null; endedAt: string; updates: number; }
-export interface CoreLayer<V extends CoreVersion = CoreVersion> { version: V; top: number; height: number; mark: PersonMark; }
+export interface CoreLayer<V extends CoreVersion = CoreVersion> { version: V; top: number; height: number; }
 
 /** Eine Schicht muss eine Zeile Beschriftung tragen und darf den Kern nicht füllen. */
 const MIN_LAYER = 26;
@@ -111,23 +106,31 @@ export function coreLayers<V extends CoreVersion>(versions: V[], limit = 14, tot
   let top = 0;
   const layers = versions.slice(0, limit).map((version) => {
     const height = Math.round(Math.min(MAX_LAYER, MIN_LAYER + 7 * Math.log2(Math.max(1, version.updates))));
-    const layer = { version, top, height, mark: personMark(version.actor) };
+    const layer = { version, top, height };
     top += height;
     return layer;
   });
   return { layers, height: top, below: Math.max(0, total - layers.length) };
 }
 
+/** So weit ragt die Box einer Schicht nach oben über ihren Platz, damit die Welle hineinpasst. */
+export const LAYER_LIFT = 6;
+const CUT = 2;
+const WAVE_STEPS = 7;
+
+function wave(seed: number, step: number): number {
+  return ((Math.imul(seed + 7, 2654435761) >>> (step * 3)) & 7) / 7 * (LAYER_LIFT - CUT);
+}
+
 /**
- * Unterkante einer Schicht: leicht wellig, je Version immer gleich. `depth` Pixel stehen unten für
- * die Welle bereit; die nächste Schicht liegt um denselben Betrag darunter.
+ * Umriss einer Schicht: oben die Bruchkante der Schicht darüber, unten die eigene, dazwischen bleibt
+ * ein schmaler Schnitt. `above` ist `null` für die neueste Schicht.
  */
-export function layerClip(seed: number, depth = 4): string {
-  const steps = 7;
-  const points = ["0 0", "100% 0"];
-  for (let i = steps; i >= 0; i--) {
-    const lift = ((Math.imul(seed + 7, 2654435761) >>> (i * 3)) & 7) / 7 * depth;
-    points.push(`${Math.round((i / steps) * 1000) / 10}% calc(100% - ${Math.round(lift * 10) / 10}px)`);
-  }
-  return `polygon(${points.join(", ")})`;
+export function layerClip(above: number | null, own: number): string {
+  const x = (step: number) => `${Math.round((step / WAVE_STEPS) * 1000) / 10}%`;
+  const px = (value: number) => Math.round(value * 10) / 10;
+  const steps = Array.from({ length: WAVE_STEPS + 1 }, (_, i) => i);
+  const top = steps.map((i) => `${x(i)} ${px(LAYER_LIFT + (above === null ? 0 : CUT - wave(above, i)))}px`);
+  const bottom = steps.reverse().map((i) => `${x(i)} calc(100% - ${px(wave(own, i))}px)`);
+  return `polygon(${[...top, ...bottom].join(", ")})`;
 }

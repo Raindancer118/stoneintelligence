@@ -246,7 +246,7 @@
   {#if showHistory}<div class="history-panel"><section class="history" aria-label="Änderungsverlauf">{#if historyLoading}<Skeleton kind="list" rows={3} label="Verlauf wird geladen…" />{:else if history}<ul class="activity">{#each history.activity ? activityLines(history.activity) : [] as line}<li>{line}</li>{/each}</ul>{#if note.noteLevel !== 101}<VersionHistory {note} {writable} {dirty} onRestored={afterRestore} />{/if}<h4>Protokoll</h4>{#if history.events.length}<ol>{#each [...history.events].reverse() as event}<li><strong>{describeEvent(event)}</strong><span>{date(event.occurredAt)}</span></li>{/each}</ol>{:else}<p>Noch keine Einträge.</p>{/if}{/if}</section></div>{/if}
   </div>
   {#if commentsOpen && commentable}<CommentsPanel {note} bind:threads source={draft} pending={pendingAnchor} {canManage} {focusThread} error={commentsError} onClose={() => commentsOpen = false} onClearPending={() => pendingAnchor = null} />
-  {:else if isWide && versions?.versions.length}<aside class="core-rail" aria-label="Verlauf als Bohrkern"><Core list={versions} open={openVersion?.revision ?? null} onOpen={showVersion} onMore={() => { if (!showHistory) void toggleHistory(); }} /></aside>{/if}
+  {:else if isWide && versions?.versions.length}<aside class="core-rail" aria-label="Verlauf als Bohrkern"><Core vaultId={note.vaultId} list={versions} open={openVersion?.revision ?? null} onOpen={showVersion} onMore={() => { if (!showHistory) void toggleHistory(); }} /></aside>{/if}
   </div>
   {#if selection}<button class="selection-comment" style={`--x:${selection.x}px;--y:${selection.y}px`} onmousedown={(e) => e.preventDefault()} onclick={commentOnSelection}><Icon name="comment" size={16} />Kommentieren</button>{/if}
 </article>

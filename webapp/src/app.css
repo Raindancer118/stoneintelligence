@@ -1,6 +1,5 @@
 @import "@fontsource-variable/geologica/shrp.css";
 @import "@fontsource/jetbrains-mono/400.css";
-@import "./rocks.css";
 
 /* Neutrale Flächen; Farbe kommt aus dem Stein des Vaults und aus den Menschen, die darin schreiben. */
 :root {
@@ -25,7 +24,6 @@
   --added: #e2efe5;
   --removed: #f8e4e2;
   --stone: var(--stone-light, #46443f);
-  --rock-ground: #ffffff;
   --overlay: 0 1px 2px rgb(0 0 0 / 0.08), 0 12px 32px rgb(0 0 0 / 0.16);
   --backdrop: rgb(0 0 0 / 0.32);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
@@ -63,7 +61,6 @@
   --danger-soft: #331f1d;
   --added: #1f3325;
   --removed: #3d2523;
-  --rock-ground: #1c1c1c;
   --overlay: 0 0 0 1px #3a3a3a, 0 12px 32px rgb(0 0 0 / 0.5);
   --backdrop: rgb(0 0 0 / 0.55);
 }
@@ -146,10 +143,13 @@ summary.icon-button { display: inline-flex; align-items: center; justify-content
 .skip-link { position: fixed; top: -80px; left: 16px; z-index: 100; padding: 12px 16px; background: var(--paper); }
 .skip-link:focus { top: 16px; }
 .popover { position: absolute; z-index: 30; padding: 6px; background: var(--paper); border-radius: 4px; box-shadow: var(--overlay); animation: grow var(--dur-menu) var(--ease); transform-origin: top right; }
+.on > .count, [aria-expanded="true"] > .count { box-shadow: 0 0 0 2px var(--sunk); }
 .menu-item { width: 100%; justify-content: flex-start; padding: 0 12px; border: 0; font-weight: 380; white-space: nowrap; }
 .menu-danger { color: var(--danger); }
 @keyframes grow { from { opacity: 0; transform: scale(0.97); } }
-.rock { width: 14px; height: 14px; flex: none; }
+.person { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 3px; background: var(--person); color: #fff; font-size: 11px; font-style: normal; font-weight: 600; line-height: 1; }
+/* Ein Stück Bohrkern. Alle Stücke zeigen dasselbe Foto weiter, deshalb laufen die Adern über die Schnitte. */
+.slice { position: absolute; left: 0; top: -6px; bottom: 0; background: var(--rock-image) -190px calc(6px - var(--depth)) / 620px; transition: transform var(--dur-menu) var(--ease); }
 
 /* Der Stein: zwei Hälften mit der Schnittkurve des Logos. Ganz = gleicher Stand, gespalten = es fehlt etwas. */
 .stone { --gap: 3px; position: relative; display: block; overflow: hidden; }
@@ -194,7 +194,7 @@ summary.icon-button { display: inline-flex; align-items: center; justify-content
 .account .popover p { padding: 8px 12px; font-weight: 600; overflow-wrap: anywhere; }
 .account .popover a { display: block; padding: 8px 12px; }
 .initial { display: grid; place-items: center; width: 26px; height: 26px; background: var(--ink); color: var(--on-ink); font-size: 12px; font-weight: 600; border-radius: 3px; }
-.count, .bell-count { position: absolute; top: 2px; right: 1px; min-width: 15px; height: 15px; padding: 0 3px; display: grid; place-items: center; border-radius: 3px; background: var(--ink); color: var(--on-ink); font-size: 10px; font-weight: 600; line-height: 1; box-shadow: 0 0 0 2px var(--paper); }
+.count, .bell-count { position: absolute; top: 0; right: -2px; min-width: 15px; height: 15px; padding: 0 3px; display: grid; place-items: center; border-radius: 3px; background: var(--ink); color: var(--on-ink); font-size: 10px; font-weight: 600; line-height: 1; box-shadow: 0 0 0 2px var(--paper); }
 .bell-menu { right: 0; top: calc(100% + 6px); width: 340px; max-height: 70vh; overflow: auto; }
 .bell-item { display: grid; justify-content: stretch; justify-items: start; gap: 2px; width: 100%; padding: 10px 12px; border: 0; font-weight: 380; text-align: left; }
 .bell-item time, .bell-note { font-size: 13px; color: var(--text-3); }
@@ -315,12 +315,12 @@ mark { background: color-mix(in srgb, var(--stone) 24%, transparent); color: inh
 .layer { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: start; gap: 10px; width: 100%; height: 100%; min-height: 0; padding: 4px 0 0; border: 0; border-radius: 0; font-weight: 380; font-size: 13px; text-align: left; }
 .layer:hover:not(:disabled) { background: none; }
 .layer:active:not(:disabled) { transform: none; }
-.layer > .rock { position: absolute; left: 0; top: 0; width: 40px; height: calc(100% + 4px); transition: transform var(--dur-menu) var(--ease); }
+.layer > .slice { width: 40px; }
 .layer-who { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .layer time { color: var(--text-3); font-size: 12px; line-height: 20px; }
-.layer.open > .rock { transform: translateX(-10px); }
+.layer.open > .slice { transform: translateX(-10px); }
 .layer.open .layer-who { font-weight: 600; }
-@media (hover: hover) and (pointer: fine) { .layer:hover:not(.open) > .rock { transform: translateX(-4px); } }
+@media (hover: hover) and (pointer: fine) { .layer:hover:not(.open) > .slice { transform: translateX(-4px); } }
 .core-more { margin: 14px 0 0 50px; font-size: 13px; font-weight: 380; color: var(--text-2); }
 .old-version > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
 .old-version > header p { font-weight: 550; }
@@ -335,10 +335,10 @@ mark { background: color-mix(in srgb, var(--stone) 24%, transparent); color: inh
 .history-panel { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
 .history h4 { margin: 28px 0 8px; font-size: 16px; }
 .activity { color: var(--text-2); display: grid; gap: 4px; }
-.versions .version { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; width: 100%; padding: 8px 0; border: 0; text-align: left; justify-content: stretch; }
+.versions .version { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; width: 100%; padding: 8px 0; border: 0; text-align: left; justify-content: stretch; }
 .versions .version strong { font-weight: 550; }
 .versions .version > span { font-size: 13px; font-weight: 380; color: var(--text-3); }
-.versions .version-detail { padding: 8px 0 20px 24px; }
+.versions .version-detail { padding: 8px 0 20px 30px; }
 .history ol > li:not(:has(.version)), .log > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 8px 0; border-top: 1px solid var(--line); }
 .history li strong { font-weight: 380; }
 .history li > span { font-size: 13px; color: var(--text-3); }
@@ -347,17 +347,15 @@ mark { background: color-mix(in srgb, var(--stone) 24%, transparent); color: inh
 .recent { max-width: 860px; margin: 0 auto; padding: 72px 40px 64px; }
 .recent h2 { margin-bottom: 20px; }
 .recent li { position: relative; }
-.recent button { position: relative; display: grid; grid-template-columns: 56px minmax(0, auto) minmax(0, 1fr) auto; align-items: center; gap: 0 14px; width: 100%; min-height: 58px; padding: 0; border: 0; border-radius: 0; font-weight: 380; text-align: left; justify-content: stretch; }
-.recent li:first-child button { min-height: 88px; }
-.recent li:nth-child(2) button { min-height: 70px; }
+.recent button { position: relative; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; align-items: center; gap: 0 14px; width: 100%; padding: 0 0 0 84px; border: 0; border-radius: 0; font-weight: 380; text-align: left; justify-content: stretch; }
 .recent button:hover:not(:disabled) { background: none; }
 .recent button:active:not(:disabled) { transform: none; }
-.recent .rock { width: 56px; height: calc(100% + 4px); align-self: start; transition: transform var(--dur-menu) var(--ease); }
+.recent .slice { width: 64px; }
 .recent-name { font-size: 18px; font-weight: 600; letter-spacing: -0.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent li:first-child .recent-name { font-size: 26px; letter-spacing: -0.015em; }
-.recent-folder { grid-column: 3; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 3px; }
-.recent-by { grid-column: 4; color: var(--text-2); font-size: 13px; padding-top: 3px; }
-@media (hover: hover) and (pointer: fine) { .recent button:hover .rock { transform: translateX(-6px); } .recent button:hover .recent-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } }
+.recent-folder { grid-column: 2; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 3px; }
+.recent-by { grid-column: 3; color: var(--text-2); font-size: 13px; padding-top: 3px; }
+@media (hover: hover) and (pointer: fine) { .recent button:hover .slice { transform: translateX(-6px); } .recent button:hover .recent-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } }
 .pick-note { padding: 96px 52px; color: var(--text-3); }
 .setup-checklist { max-width: 560px; margin: 0 auto; padding: 72px 40px; }
 .setup-checklist header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
@@ -413,7 +411,7 @@ mark { background: color-mix(in srgb, var(--stone) 24%, transparent); color: inh
 .share-panel h4 { margin: 20px 0 4px; }
 .rows > li, .people > li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .rows > li > div:first-child, .people > li > div:first-child { flex: 1; min-width: 0; display: grid; }
-.share-panel .rows .detail { padding-left: 22px; }
+.share-panel .rows .name:has(.person) + .detail { padding-left: 28px; }
 .share-panel select { max-width: 160px; }
 .share-panel .add { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 20px; }
 .share-panel .add label { flex: 1; min-width: 130px; }
@@ -505,7 +503,7 @@ mark { background: color-mix(in srgb, var(--stone) 24%, transparent); color: inh
 .management td { padding: 12px 16px 12px 0; border-top: 1px solid var(--line); vertical-align: top; }
 .management td:last-child { padding-right: 0; }
 .management td.label { font-weight: 550; }
-.management td.label > .rock { display: inline-block; margin-right: 10px; vertical-align: -2px; }
+.management td.label > .person { margin-right: 10px; }
 .management td.permissions { color: var(--text-2); }
 .management td.actions { text-align: right; }
 .management td.actions .link { font-weight: 380; color: var(--text-2); display: inline-flex; margin-left: 12px; }

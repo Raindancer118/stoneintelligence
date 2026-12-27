@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CoreVersion, coreLayers, cutPolygon, layerClip, personMark, pickUserColor, STONES, stoneFor } from "../src/sync/stone";
+import { type CoreVersion, coreLayers, cutPolygon, LAYER_LIFT, layerClip, personMark, pickUserColor, STONES, stoneFor } from "../src/sync/stone";
 
 const version = (revision: number, updates: number, actor: string | null = "anna"): CoreVersion =>
   ({ revision, updates, actor, endedAt: "2026-12-01T10:00:00Z" });
@@ -38,23 +38,16 @@ describe("cutPolygon", () => {
 });
 
 describe("personMark", () => {
-  it("draws the same person the same way, whatever the case", () => {
+  it("shows the first letter in the colour of the person's cursor", () => {
+    expect(personMark("anna")).toEqual({ initial: "A", color: pickUserColor("anna") });
     expect(personMark("Anna")).toEqual(personMark("anna"));
+    expect(personMark("élodie").initial).toBe("É");
   });
 
-  it("uses the colour of the person's cursor", () => {
-    expect(personMark("Anna").color).toBe(pickUserColor("anna"));
-  });
-
-  it("keeps the AI apart from every person", () => {
-    expect(personMark("ki:Gemini").pattern).toBe("crystal");
-    for (const name of ["Anna", "Tom", "Ben", "Clara", "Deniz", "Elif", "Fynn"]) {
-      expect(personMark(name).pattern).not.toBe("crystal");
-    }
-  });
-
-  it("has a mark for versions from before authors were recorded", () => {
-    expect(personMark(null).pattern).toBe("plain");
+  it("keeps the AI and unknown authors apart from every person", () => {
+    expect(personMark("ki:Gemini").initial).toBe("KI");
+    expect(personMark(null).initial).toBe("?");
+    expect(personMark("ki:Gemini").color).toBe(personMark(null).color);
   });
 });
 
@@ -87,8 +80,19 @@ describe("coreLayers", () => {
 });
 
 describe("layerClip", () => {
-  it("draws the same layer the same way and different ones differently", () => {
-    expect(layerClip(12)).toBe(layerClip(12));
-    expect(new Set([1, 2, 3, 4, 5].map((seed) => layerClip(seed))).size).toBe(5);
+  const ys = (css: string) => css.slice(8, -1).split(/, (?!-)/).map((point) => point.slice(point.indexOf(" ") + 1));
+  const lifts = (list: string[]) => list.map((y) => Number(/([\d.]+)px/.exec(y)?.[1] ?? 0));
+
+  it("leaves the same narrow cut along the whole width between two layers", () => {
+    const lower = layerClip(8, 7);
+    const upper = layerClip(9, 8);
+    const count = ys(upper).length / 2;
+    const bottomOfUpper = lifts(ys(upper).slice(count)).reverse(); // Abstand von der Unterkante nach oben
+    const topOfLower = lifts(ys(lower).slice(0, count)); // Abstand von der Oberkante der um LAYER_LIFT höheren Box
+    topOfLower.forEach((y, i) => expect(y - LAYER_LIFT + bottomOfUpper[i]!).toBeCloseTo(2, 1));
+  });
+
+  it("starts the newest layer with a straight edge", () => {
+    expect(new Set(lifts(ys(layerClip(null, 3)).slice(0, 8))).size).toBe(1);
   });
 });
