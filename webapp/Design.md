@@ -6,8 +6,11 @@ Stand 27.12.2026. Gilt für Webapp und Obsidian-Plugin. Löst die monochrome Fas
 
 **Ein Vault ist ein Stein.** Er ist ganz, wenn alle denselben Stand haben, und gespalten, sobald etwas
 fehlt: offline, abgemeldet, Konflikt. Beim Abgleichen schließt sich der Spalt mit dem Fortschritt.
-Der Verlauf einer Notiz ist ihr **Bohrkern**: eine Schicht je Version, neueste oben, dicker bei mehr
-Änderungen. Jede Person zeichnet ihre Schichten in eigener Farbe und eigener Gesteinssignatur.
+Der Verlauf einer Notiz ist ihr **Bohrkern**, geschnitten aus dem Foto des Vault-Steins: ein Stück je
+Version, neueste oben, dicker bei mehr Änderungen. Die Adern laufen über die Schnitte weiter.
+
+Menschen sind ein schlichtes Quadrat mit Initiale in ihrer Cursorfarbe (`personMark`), die KI ist „KI“.
+Gezeichnete Gesteinsmuster je Person gab es kurz, sie wirkten wie seltsame Profilbilder.
 
 Das ersetzt: grüne Punkte, Häkchen-Badges, Sync-Spinner, Emoji-Kennzeichen, Karten in Karten, Pillen,
 Versal-Labels. Wer davon etwas einbauen will, fragt zuerst, ob Stein oder Schicht es schon sagt.
@@ -17,8 +20,7 @@ Versal-Labels. Wer davon etwas einbauen will, fragt zuerst, ob Stein oder Schich
 - Zwölf Steine in `public/stones/` (`<id>.webp` groß, `<id>-s.webp` klein), Fotos von
   [ambientCG](https://ambientcg.com), CC0: Onyx 003, 006, 009, 010, 011, 013, 014, Travertine 004, 006,
   010, 011, Marble 023. `door-left/right.webp` sind aus Onyx 006 geschnitten.
-- Gesteinssignaturen: `src/rocks.css`, derselbe Block steht in `plugin/styles.css` (Test prüft das).
-  Das Kreuzmuster gehört der KI.
+- Das Plugin bringt eigene Kacheln mit (`plugin/src/assets/stones/`, 340 px), eingebettet in `main.js`.
 
 ## Farbe
 
@@ -41,9 +43,16 @@ Text mindestens 4,5:1, Feldrahmen mindestens 3:1.
 - **Kopfzeile:** Vault-Name mit Menü, Bereiche als Reiter, Suche (Strg/⌘+K), Hinweise, Hell/Dunkel, Konto.
   Unter 1080 px wandern die Bereiche hinter den Burger.
 - **Notizen:** Liste, Text, Bohrkern. Kommentare treten an die Stelle des Bohrkerns. Der Bohrkern lädt
-  erst ab 1180 px, darunter liegt er unter „Versionen und Verlauf“. Ohne offene Notiz: „Zuletzt geändert“.
+  erst ab 1180 px, darunter liegt er unter „Versionen und Verlauf“ am Ende der Notiz. Ohne offene Notiz: „Zuletzt geändert“.
 - **Anmeldung und Einladung** liegen im Spalt eines aufgeschnittenen Steins. Beim Anmelden schließt er sich.
 - `App.svelte` setzt die Höhe, die Spalten scrollen einzeln; unter 760 px scrollt die Seite.
+
+## Obsidian-Plugin
+
+- Farben, Schrift und Abstände nur aus Obsidian-Variablen, damit jedes Theme greift. Eigen ist nur der Stein.
+- Zeilen in Ansichten und Dialogen sind flache Listen (`.stoneintelligence-list`), sonst zeichnet Obsidian
+  um jede Einstellung eine Karte. In schmalen Bereichen rutscht das Bedienelement unter die Beschriftung.
+- `aria-label` erzeugt in Obsidian einen sichtbaren Tooltip, also nur an Symbolen ohne Text.
 
 ## Laden und Bewegung
 
@@ -53,8 +62,8 @@ bis auf kurzes Einblenden ab. Bereichs- und Notizwechsel blenden über (`src/lib
 
 ## Technik
 
-- Ein Stylesheet (`src/app.css` + `rocks.css`), keine `<style>`-Blöcke. Ausnahme im Markup: Werte aus
-  Daten (`--depth`, `--rock`, `clip-path` der Schichten).
-- `accessPlan.ts`, `historyText.ts`, `versionText.ts`, `askStatus.ts`, `stone.ts` sind exakte Kopien aus
+- Ein Stylesheet (`src/app.css`), keine `<style>`-Blöcke. Ausnahme im Markup: Werte aus
+  Daten (`--depth`, `--rock-image`, `--person`, `clip-path` der Schichten).
+- `accessPlan.ts`, `historyText.ts`, `versionText.ts`, `askStatus.ts`, `stone.ts`, `when.ts` sind exakte Kopien aus
   `plugin/src/sync/`. Änderungen immer dort machen.
 - E2E ohne heruntergeladenes Playwright-Chromium: `PW_CHANNEL=chrome npx playwright test`.
