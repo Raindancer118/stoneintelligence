@@ -242,7 +242,7 @@ public class ScimController {
         return count == null ? DEFAULT_COUNT : Math.max(0, Math.min(count, MAX_COUNT));
     }
 
-    /** Hinter dem Reverse-Proxy: Spring wertet {@code X-Forwarded-*} aus ({@code server.forward-headers-strategy}). */
+    /** Hinter dem Reverse-Proxy: Spring wertet {@code X-Forwarded-*} aus ({@code server.request.header.forwarded.strategy}). */
     private static String baseUrl(HttpServletRequest request) {
         return org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromContextPath(request)
             .path("/scim/v2").build().toUriString();
