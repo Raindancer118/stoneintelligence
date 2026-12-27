@@ -165,7 +165,7 @@
 .stoneintelligence-invite-error,
 .stoneintelligence-connect-warning { color: var(--text-warning); }
 .stoneintelligence-invite-error { color: var(--text-error); }
-.stoneintelligence-invite-heading { margin: var(--size-4-6) 0 0; font-size: var(--font-ui-medium); font-weight: var(--font-semibold); }
+.stoneintelligence-invite-heading { margin: var(--size-4-6) 0 var(--size-4-2); font-size: var(--font-ui-medium); font-weight: var(--font-semibold); }
 
 /* Menschen */
 .stoneintelligence-person-name { display: flex; align-items: center; gap: var(--size-4-2); }
